@@ -92,7 +92,7 @@ function SlipsAndSheets(p: Parameters<typeof Printing>[0]) {
       {p.weekendOnly ? null : <div className="card grid gap-3">
         <h2 className="section-title mb-0">S-89 assignment slips</h2>
         {!p.slipCount ? <div className="empty">No student parts are assigned, so there are no slips to print.</div>
-          : !p.hasS89 ? <Note tone="error">No blank S-89 has been uploaded for {p.language}. Add one under Admin → Official S-89 blank.</Note> : (
+          : !p.hasS89 ? <Note tone="error">No blank S-89 has been uploaded for {p.language}. Add one under Settings → Official S-89 blank.</Note> : (
             <>
               {p.slipAux ? <div className="caption mt-0">{p.slipCount - p.slipAux} main hall and {p.slipAux} auxiliary classroom slip(s); each has its room ticked.</div> : null}
               <button type="button" className="btn primary w-fit" disabled={busy}
@@ -142,7 +142,7 @@ function Export(p: Parameters<typeof Printing>[0]) {
       <div className="card grid gap-3">
         <h2 className="section-title mb-0">S-140</h2>
         {!p.midweekMonths.length ? <div className="empty">Save a midweek schedule to fill the S-140.</div>
-          : !p.hasS140 ? <Note tone="warn">No {p.language} S-140 template. Upload the blank .docx under Admin.</Note> : (
+          : !p.hasS140 ? <Note tone="warn">No {p.language} S-140 template. Upload the blank .docx under Settings.</Note> : (
             <div className="flex flex-wrap items-end gap-2">
               <label className="field"><span>Month</span>
                 <select className="input" value={month} onChange={(e) => setMonth(e.target.value)}>

@@ -208,7 +208,7 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
           <h2 className="mt-0 text-lg font-bold">{data.event}</h2>
           <div className="text-sm text-muted">In Ga: {data.eventGa}</div>
           <p>This week is marked as an assembly or convention week, so there is no midweek or weekend meeting to schedule.</p>
-          <div className="caption">To schedule it after all, remove the mark under Admin → Settings → Assemblies &amp; conventions.
+          <div className="caption">To schedule it after all, remove the mark under Settings → Preferences → Assemblies &amp; conventions.
             A meeting cleared when the week was marked can then be brought back with Undo on this page.</div>
         </div>
       </>
@@ -430,7 +430,7 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
           <div className="card grid gap-3">
             {wbk ? (
               <>
-                {!wbk.matched ? <Note tone="warn">No workbook week covers {fmtDate(date)}. Check the week dates on the Workbook PDF page, or pick the week yourself below.</Note> : null}
+                {!wbk.matched ? <Note tone="warn">No workbook week covers {fmtDate(date)}. Check the week dates on the Workbook page, or pick the week yourself below.</Note> : null}
                 {wbk.differs ? <Note tone="warn">The saved schedule has {wbk.savedCount} numbered part(s), but the workbook week <b>{wbk.matched}</b> has {wbk.workbookCount}, or the titles differ. Tick the box below to switch to the workbook parts; names carry over where the part number and role match.</Note> : null}
                 <label className="check">
                   <input type="checkbox" checked={wbk.use} onChange={(e) => change({ useWorkbook: e.target.checked })} />
@@ -450,7 +450,7 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
                 {wbk.week ? (
                   <details className="rounded-xl border border-line px-3 py-2" open={wbk.differs}>
                     <summary className="cursor-pointer text-sm font-semibold">Cross-check with the workbook: {wbk.week} ({wbk.parts.length} parts)</summary>
-                    {wbk.gaps.length ? <Note tone="error">Part number(s) not found in the workbook text: {wbk.gaps.join(", ")}. Add them on the Workbook PDF page, under Review and correct a week.</Note> : null}
+                    {wbk.gaps.length ? <Note tone="error">Part number(s) not found in the workbook text: {wbk.gaps.join(", ")}. Add them on the Workbook page, under Review and correct a week.</Note> : null}
                     <div className="table-wrap mt-2">
                       <table className="table">
                         <thead><tr><th>No.</th><th>Title</th><th>Min</th><th>Section</th></tr></thead>

@@ -3,7 +3,7 @@ import { requireFull } from "@/lib/auth";
 import Link from "next/link";
 import { MarkEventWeek } from "@/components/MarkEventWeek";
 import { Icon } from "@/components/icons";
-import { Bar, Note, PageHead, Stat } from "@/components/ui";
+import { Bar, Note, PageHead, Pill } from "@/components/ui";
 import { EVENT_TEXT, HALL_NAMES, MAIN_HALL, MIDWEEK } from "@/lib/constants";
 import {
   eventLabel, fillCounts, getEvents, getMeetingList, getMetas, getRows, getSettings, getWorkbook, key, meetingRows, savedMeetings,
@@ -14,7 +14,7 @@ import { talkText } from "@/lib/text";
 import { CreateWeeks } from "./CreateWeeks";
 import { MonthPick } from "./MonthPick";
 
-export const metadata: Metadata = { title: "Month overview" };
+export const metadata: Metadata = { title: "Month" };
 
 type Line = { date: string; meeting: string; pct: number | null; open: number | null; aux: string; heading: string; href?: string };
 
@@ -65,17 +65,17 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
 
   return (
     <>
-      <PageHead title="Month overview" sub="Every meeting this month, what is still open, and month-wide printing.">
+      <PageHead title="Month" sub="Every meeting this month, what is still open, and month-wide printing.">
         <div className="btns">
           <MonthPick months={list.map((x) => ({ value: x, label: monthLabel(x) }))} value={month} />
           <Link className="btn" href={`/print?month=${month}`}><Icon name="print" /> Print month</Link>
         </div>
       </PageHead>
       <div className="stack">
-        <div className="grid grid-cols-3 gap-2.5 md:gap-4">
-          <Stat label="Meetings" value={lines.filter((l) => l.pct !== null).length} icon="calendar" sub={monthLabel(month)} />
-          <Stat label="Open slots" value={totalOpen} icon="clock" tone={totalOpen ? "warn" : "ok"} sub={totalOpen ? "still to fill" : "all filled"} />
-          <Stat label="Not created" value={toCreate.length} icon="add" tone={toCreate.length ? "warn" : undefined} sub="workbook weeks" />
+        <div className="flex flex-wrap gap-2">
+          <Pill>{lines.filter((l) => l.pct !== null).length} meetings</Pill>
+          <Pill tone={totalOpen ? "warn" : "ok"}>{totalOpen ? `${totalOpen} open slots` : "Every slot filled"}</Pill>
+          {toCreate.length ? <Pill tone="warn">{toCreate.length} workbook {toCreate.length === 1 ? "week" : "weeks"} not created</Pill> : null}
         </div>
         {lines.length ? (
           <div className="card">

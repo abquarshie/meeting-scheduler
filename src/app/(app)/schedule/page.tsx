@@ -6,7 +6,7 @@ import { isISODate, today } from "@/lib/dates";
 import { getMeetingList } from "@/lib/data";
 import { Editor } from "./Editor";
 
-export const metadata: Metadata = { title: "Create or edit" };
+export const metadata: Metadata = { title: "Edit a week" };
 
 export default async function SchedulePage({ searchParams }: {
   searchParams: Promise<{ date?: string; type?: string; mode?: string }>;
@@ -20,7 +20,7 @@ export default async function SchedulePage({ searchParams }: {
   const type = types.includes(sp.type ?? "") ? sp.type! : types[0]!;
   return (
     <>
-      <PageHead title="Create or edit" sub="Pick a date, then fill each part. Only eligible people are listed." />
+      <PageHead title="Edit a week" sub="Pick a date, then fill each part. Only eligible people are listed." />
       <Editor key={`${date}|${type}`} date={date} type={type} mode={sp.mode === "edit" ? "edit" : "new"}
         saved={saved} types={types} />
     </>

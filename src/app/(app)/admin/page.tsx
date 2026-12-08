@@ -11,9 +11,9 @@ import { weekLabel } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { Backup, ChangeLog, Settings, Templates } from "./Admin";
 
-export const metadata: Metadata = { title: "Admin" };
+export const metadata: Metadata = { title: "Settings" };
 
-const TABS = [["data", "Data & backup"], ["settings", "Settings"], ["log", "Change log"]] as const;
+const TABS = [["data", "Data & backup"], ["settings", "Preferences"], ["log", "Change log"]] as const;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; who?: string }> }) {
   await requireFull(); // not for a weekend-only user
@@ -43,7 +43,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
   return (
     <>
-      <PageHead title="Admin" sub="Blank forms, backups, settings and the change log." />
+      <PageHead title="Settings" sub="Blank forms, backups, settings and the change log." />
       <Tabs current={`/admin?tab=${tab}`} tabs={TABS.map(([k, l]) => ({ href: `/admin?tab=${k}`, label: l }))} />
       <div className="stack">
         {body}

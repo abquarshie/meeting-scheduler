@@ -20,23 +20,27 @@ type Speaker = {
   engagements: { id: number; date: string; congregation: string; talk: string }[];
 };
 
-const TABS = [
-  ["letters", "Invitation letters"], ["outgoing", "Outgoing speakers"], ["checklist", "Annual checklist"],
-  ["list", "Talk list"], ["details", "Letter details"],
-] as const;
+const TABS = [["letters", "Letters"], ["outgoing", "Speakers"], ["list", "Talks"]] as const;
+// older links to the tabs that were folded into these three
+const MOVED: Record<string, string> = { details: "letters", checklist: "list" };
 
 export function Talks({ tab, guests, defaultGuest, letter, talks, brothers, speakers }: {
   tab: string; guests: { id: number; date: string; label: string; congregation: string }[]; defaultGuest: number;
   letter: Record<string, string>; talks: Talk[]; brothers: { id: number; name: string }[]; speakers: Speaker[];
 }) {
+  const t = MOVED[tab] ?? tab;
   return (
     <>
-      <Tabs current={`/talks?tab=${tab}`} tabs={TABS.map(([k, l]) => ({ href: `/talks?tab=${k}`, label: l }))} />
-      {tab === "outgoing" ? <Outgoing talks={talks} brothers={brothers} speakers={speakers} />
-        : tab === "checklist" ? <Checklist />
-          : tab === "list" ? <TalkList talks={talks} />
-            : tab === "details" ? <LetterDetails letter={letter} />
-              : <Letters guests={guests} defaultGuest={defaultGuest} letter={letter} />}
+      <Tabs current={`/talks?tab=${t}`} tabs={TABS.map(([k, l]) => ({ href: `/talks?tab=${k}`, label: l }))} />
+      {t === "outgoing" ? <Outgoing talks={talks} brothers={brothers} speakers={speakers} />
+        : t === "list" ? <div className="stack"><TalkList talks={talks} /><Checklist open={tab === "checklist"} /></div>
+          : (
+            <div className="stack">
+              <Letters guests={guests} defaultGuest={defaultGuest} letter={letter} />
+              <OutgoingLetter has={speakers.length > 0} />
+              <LetterDetails letter={letter} open={tab === "details" || !letter.meeting_time || !letter.hall_address || !letter.talk_coordinator_signoff} />
+            </div>
+          )}
     </>
   );
 }
@@ -63,7 +67,7 @@ function Letters({ guests, defaultGuest, letter }: {
             </select>
           </label>
           {missing.length ? (
-            <Note tone="warn">Fill in the {missing.join(", ")} in the <Link href="/talks?tab=details">Letter details</Link> tab first.</Note>
+            <Note tone="warn">Fill in the {missing.join(", ")} under <a href="#letter-details">Letter details</a> below first.</Note>
           ) : !guest.congregation ? (
             <>
               <Note tone="warn">This speaker&apos;s congregation isn&apos;t recorded yet. Fill in &quot;His congregation&quot; next to his name on the schedule.</Note>
@@ -83,7 +87,7 @@ function Letters({ guests, defaultGuest, letter }: {
 /** A filterable tick list, for picking the talks a speaker has prepared. */
 function TalkPicker({ talks, value, onChange }: { talks: Talk[]; value: string[]; onChange: (v: string[]) => void }) {
   const [filter, setFilter] = useState("");
-  if (!talks.length) return <div className="caption mt-0">No talks in the list yet. Add them in the <Link href="/talks?tab=list">Talk list</Link> tab.</div>;
+  if (!talks.length) return <div className="caption mt-0">No talks in the list yet. Add them in the list above.</div>;
   const f = filter.trim().toLowerCase();
   const shown = talks.filter((t) => !f || talkLabel(t.number, t.title).toLowerCase().includes(f));
   return (
@@ -168,8 +172,9 @@ function Outgoing({ talks, brothers, speakers }: { talks: Talk[]; brothers: { id
         {!speakers.length ? <div className="empty">Nobody is marked as an approved outgoing speaker yet.</div> : null}
         {speakers.map((s) => <SpeakerCard key={`${s.id}:${s.talks.join(",")}`} s={s} talks={talks} />)}
       </div>
-      <div className="card grid gap-3">
-        <h2 className="section-title mb-0">Approve a speaker</h2>
+      <details className="card">
+        <summary>Approve a speaker</summary>
+        <div className="grid gap-3">
         {!candidates.length ? <div className="empty">Every active brother is already listed above.</div> : (
           <>
             <label className="field"><span>Brother</span>
@@ -182,21 +187,28 @@ function Outgoing({ talks, brothers, speakers }: { talks: Talk[]; brothers: { id
               onClick={() => act(() => setOutgoingSpeaker(current, chosen), () => setChosen([]))}>Approve as outgoing speaker</button>
           </>
         )}
-      </div>
-      <div className="card grid gap-3">
-        <h2 className="section-title mb-0">Outgoing speakers letter</h2>
-        <div className="caption mt-0">A letter for another congregation, listing our approved outgoing speakers and the talks they have ready.</div>
-        {!speakers.length ? <div className="empty">Approve a speaker above and the letter can be printed.</div> : (
-          <button type="button" className="btn w-fit" disabled={busy} onClick={() => act(() => download("outgoing_letter", {}))}>
-            <Icon name="download" /> Download outgoing speakers letter
-          </button>
-        )}
-      </div>
+        </div>
+      </details>
     </div>
   );
 }
 
-function Checklist() {
+function OutgoingLetter({ has }: { has: boolean }) {
+  const [busy, act] = useAct();
+  return (
+    <div className="card grid gap-3">
+      <h2 className="section-title mb-0">Outgoing speakers letter</h2>
+      <div className="caption mt-0">A letter for another congregation, listing our approved outgoing speakers and the talks they have ready.</div>
+      {!has ? <div className="empty">Approve a speaker under Speakers and the letter can be printed.</div> : (
+        <button type="button" className="btn w-fit" disabled={busy} onClick={() => act(() => download("outgoing_letter", {}))}>
+          <Icon name="download" /> Download outgoing speakers letter
+        </button>
+      )}
+    </div>
+  );
+}
+
+function Checklist({ open }: { open: boolean }) {
   const [busy, act] = useAct();
   const [years, setYears] = useState(3);
   const [data, setData] = useState<{ years: number[]; rows: { number: string; title: string; years: Record<string, string> }[] } | null>(null);
@@ -209,13 +221,15 @@ function Checklist() {
   }, [years]);
   const span = data ? (data.years.length === 1 ? `${data.years[0]}` : `${data.years[0]}–${data.years[data.years.length - 1]}`) : "";
   return (
-    <div className="card grid gap-3">
+    <details className="card" open={open}>
+      <summary>Annual checklist</summary>
+      <div className="grid gap-3">
       <div className="caption mt-0">Every talk, one row per number, with a column per year. A blank cell means it hasn&apos;t been given that year, so it&apos;s safe to assign again. Nothing here is ever deleted.</div>
       <label className="field w-40"><span>Years to show</span>
         <input type="number" className="input" min={1} max={6} value={years} onChange={(e) => setYears(Math.max(1, Math.min(6, Number(e.target.value) || 1)))} />
       </label>
       {error ? <Note tone="error">{error}</Note> : !data ? <div className="empty">Loading…</div> : !data.rows.length ? (
-        <Note>No talks in the list yet. Add them in the <Link href="/talks?tab=list">Talk list</Link> tab.</Note>
+        <Note>No talks in the list yet. Add them in the list above.</Note>
       ) : (
         <>
           <div className="table-wrap max-h-[60vh] overflow-y-auto">
@@ -231,7 +245,8 @@ function Checklist() {
           </button>
         </>
       )}
-    </div>
+      </div>
+    </details>
   );
 }
 
@@ -283,8 +298,9 @@ function TalkList({ talks }: { talks: Talk[] }) {
         </div>
         <div className="caption mt-0">Rows without a number are left out when saving.</div>
       </div>
-      <div className="card grid gap-3">
-        <h2 className="section-title mb-0">Load a list</h2>
+      <details className="card">
+        <summary>Load a list from a file</summary>
+        <div className="grid gap-3">
         <div className="caption mt-0">A CSV with a <code>number</code> and a <code>title</code> column. Re-importing the same numbers updates their titles, so corrections are one upload rather than a hunt through the table.</div>
         <input type="file" accept=".csv,text/csv" className="input" onChange={(e) => setFile(e.target.files?.[0] ?? null)} />
         <label className="check"><input type="checkbox" checked={replace} onChange={(e) => setReplace(e.target.checked)} /> Replace the whole list (otherwise the file is merged in)</label>
@@ -296,12 +312,13 @@ function TalkList({ talks }: { talks: Talk[] }) {
             </button>
           ) : null}
         </div>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }
 
-function LetterDetails({ letter }: { letter: Record<string, string> }) {
+function LetterDetails({ letter, open }: { letter: Record<string, string>; open: boolean }) {
   const [busy, act] = useAct();
   const [v, setV] = useState(letter);
   const field = (k: string, label: string, placeholder: string, hint?: string) => (
@@ -311,7 +328,9 @@ function LetterDetails({ letter }: { letter: Record<string, string> }) {
     </label>
   );
   return (
-    <form className="card form" onSubmit={(e) => { e.preventDefault(); act(() => saveLetterDetails(v)); }}>
+    <details className="card" id="letter-details" open={open}>
+    <summary>Letter details</summary>
+    <form className="form" onSubmit={(e) => { e.preventDefault(); act(() => saveLetterDetails(v)); }}>
       <div className="caption mt-0">Printed on the invitation letter and the outgoing speakers letter.</div>
       <div className="row2">
         {field("meeting_time", "Public meeting time", "e.g. 6:30pm")}
@@ -324,5 +343,6 @@ function LetterDetails({ letter }: { letter: Record<string, string> }) {
       </div>
       <button className="btn primary w-fit" disabled={busy}>Save letter details</button>
     </form>
+    </details>
   );
 }

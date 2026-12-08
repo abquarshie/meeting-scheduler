@@ -7,7 +7,7 @@ import { fmtDate, monthLabel, relativeWeek, today, weekLabel, weekStart } from "
 import { talkText } from "@/lib/text";
 import { Printing } from "./Printing";
 
-export const metadata: Metadata = { title: "Slips and printing" };
+export const metadata: Metadata = { title: "Print" };
 
 const partLabel = (r: { part_name: string | null; part_no: number | null; minutes: number | null; hall: string }) => {
   if (r.part_name === "Public Talk Speaker") return "Public Talk & Closing Prayer";
@@ -26,7 +26,7 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
   const weekendOnly = role === "weekend";
   const rows = weekendOnly ? allRows.filter((r) => r.meeting_type === WEEKEND) : allRows;
   const meetings = savedMeetings(rows);
-  const title = weekendOnly ? "Weekend printing" : "Slips and printing";
+  const title = weekendOnly ? "Weekend printing" : "Print";
   if (!meetings.length) {
     return <><PageHead title={title} /><Note>No {weekendOnly ? "weekend " : ""}schedules have been created yet.</Note></>;
   }

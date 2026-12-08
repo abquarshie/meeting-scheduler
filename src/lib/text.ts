@@ -5,7 +5,7 @@ export function nfc(text: unknown): string {
 
 const GA_SUBSTITUTES: Record<string, string> = { "3": "ɛ", ")": "ɔ" };
 
-/** Typists use 3 ) N for ɛ ɔ ŋ when the keyboard lacks them (Admin → Settings switches this on), as
+/** Typists use 3 ) N for ɛ ɔ ŋ when the keyboard lacks them (Settings → Preferences switches this on), as
  * db.apply_ga_substitutes. A capital N only becomes ŋ between letters, so real initials survive. */
 export function gaSubstitutes(text: string, on: boolean): string {
   if (!on) return text;

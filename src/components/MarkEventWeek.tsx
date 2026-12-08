@@ -43,7 +43,7 @@ export function MarkEventWeek({ defaultDay }: { defaultDay?: string }) {
         <>
           <div className="note warn">Already saved that week: {saved.map((m) => m.text).join(", ")}. Marking the week clears them.</div>
           <label className="check"><input type="checkbox" checked={sure} onChange={(e) => setSure(e.target.checked)} />
-            Clear them (to bring one back later, remove the mark, then use Undo on Create or edit)</label>
+            Clear them (to bring one back later, remove the mark, then use Undo on Edit a week)</label>
         </>
       ) : null}
       <button type="button" className="btn primary w-fit" disabled={busy || (saved.length > 0 && !sure)}

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import {
   addAway, addPerson, clearAway, deletePerson, setSuspension, updatePerson, upcomingFor, type PersonInput,
 } from "@/actions/participants";
+import { Icon } from "@/components/icons";
 import { Confirm } from "@/components/Sheet";
 import { Note } from "@/components/ui";
 import { useAct } from "@/components/useAct";
@@ -82,13 +83,15 @@ export function People({ people, families, tab, selected, last, used, away }: {
   const [busy, act] = useAct();
   const [addKey, setAddKey] = useState(0);
   const go = (t: string, id?: number) => router.replace(`${path}?tab=${t}${id ? `&id=${id}` : ""}`);
-  const tabs: [string, string][] = [["add", "Add"], ["edit", "Edit / deactivate"], ["list", "List"]];
+  const back = <button type="button" className="btn ghost small w-fit -ml-2" onClick={() => go("list")}><Icon name="back" /> All people</button>;
 
   return (
     <>
-      <nav className="tabs" aria-label="Sections">
-        {tabs.map(([k, l]) => <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => go(k)}>{l}</button>)}
-      </nav>
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        {tab === "list" ? (
+          <button type="button" className="btn primary" onClick={() => go("add")}><Icon name="add" /> Add a person</button>
+        ) : people.length ? back : null}
+      </div>
       {tab === "add" ? (
         <div className="card">
           <PersonForm key={addKey} families={families} button="Add participant"
@@ -129,11 +132,14 @@ function Edit({ people, families, id, used, away, pick, busy, act }: {
   const awayDays = away[p.id] ?? [];
   return (
     <div className="stack">
-      <label className="field max-w-md"><span>Participant</span>
-        <select className="input" value={p.id} onChange={(e) => pick(Number(e.target.value))}>
-          {people.map((x) => <option key={x.id} value={x.id}>{x.name}{x.active ? "" : " (inactive)"}</option>)}
-        </select>
-      </label>
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="field max-w-md flex-1"><span>Person</span>
+          <select className="input" value={p.id} onChange={(e) => pick(Number(e.target.value))}>
+            {people.map((x) => <option key={x.id} value={x.id}>{x.name}{x.active ? "" : " (inactive)"}</option>)}
+          </select>
+        </label>
+        <a className="btn" href={`/reports?person=${p.id}#history`}><Icon name="chart" /> Their parts so far</a>
+      </div>
       <div className="card">
         <PersonForm key={p.id} families={families} button="Save changes" withActive
           initial={{ name: p.name, gender: p.gender || "Brother", privileges: p.privileges, groups: p.groups, family: p.family, active: p.active }}

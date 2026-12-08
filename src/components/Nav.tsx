@@ -3,19 +3,24 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Icon, type IconName } from "./icons";
 
-export type NavItem = { href: string; label: string; short?: string; icon: IconName; phone?: boolean };
+/** One sidebar item. Its pages are shown as a segmented control in the toolbar when there is more than one. */
+export type NavItem = { label: string; short?: string; icon: IconName; pages: { href: string; label: string }[] };
 
-function active(path: string, href: string) {
-  return href === "/" ? path === "/" : path === href || path.startsWith(`${href}/`);
+function on(path: string, href: string) {
+  return path === href || path.startsWith(`${href}/`);
+}
+
+export function currentItem(items: NavItem[], path: string) {
+  return items.find((i) => i.pages.some((p) => on(path, p.href)));
 }
 
 export function SideNav({ items }: { items: NavItem[] }) {
   const path = usePathname();
+  const cur = currentItem(items, path);
   return (
-    <nav aria-label="Main" className="grid gap-0.5">
+    <nav aria-label="Main" className="grid gap-px">
       {items.map((i) => (
-        <Link key={i.href} href={i.href} aria-current={active(path, i.href) ? "page" : undefined}
-          className="nav-link">
+        <Link key={i.label} href={i.pages[0].href} aria-current={i === cur ? "page" : undefined} className="nav-link">
           <Icon name={i.icon} />{i.label}
         </Link>
       ))}
@@ -23,36 +28,40 @@ export function SideNav({ items }: { items: NavItem[] }) {
   );
 }
 
-/** Phones: the five pages used most along the bottom, the rest under More. */
+/** The toolbar along the top of the window: the section's name, and its pages as a segmented control. */
+export function Toolbar({ items, children }: { items: NavItem[]; children?: React.ReactNode }) {
+  const path = usePathname();
+  const cur = currentItem(items, path);
+  const page = cur?.pages.find((p) => on(path, p.href));
+  return (
+    <header className="toolbar">
+      <a href="/" className="toolbar-home md:hidden" aria-label="Home">
+        <img src="/icon.svg" alt="" className="size-7 rounded-[7px]" />
+      </a>
+      <div className="toolbar-title">{cur ? cur.label : "Home"}</div>
+      {cur && cur.pages.length > 1 ? (
+        <nav className="segmented" aria-label={`${cur.label} pages`}>
+          {cur.pages.map((p) => (
+            <Link key={p.href} href={p.href} aria-current={p === page ? "page" : undefined}>{p.label}</Link>
+          ))}
+        </nav>
+      ) : null}
+      <div className="ml-auto flex items-center gap-1.5">{children}</div>
+    </header>
+  );
+}
+
+/** Phones: every section along the bottom, as on an iPhone. */
 export function TabBar({ items }: { items: NavItem[] }) {
   const path = usePathname();
-  const main = items.filter((i) => i.phone);
-  const more = items.filter((i) => !i.phone);
-  const inMore = more.some((i) => active(path, i.href));
+  const cur = currentItem(items, path);
   return (
-    <nav aria-label="Main"
-      className="fixed inset-x-0 bottom-0 z-30 flex border-t border-line bg-surface/90 px-1 pt-1.5 pb-[calc(.375rem+env(safe-area-inset-bottom))] backdrop-blur md:hidden">
-      {main.map((i) => (
-        <Link key={i.href} href={i.href} aria-current={active(path, i.href) ? "page" : undefined}
-          className="flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium text-faint no-underline aria-[current=page]:font-semibold aria-[current=page]:text-brand-ink [&_svg]:size-6">
+    <nav aria-label="Main" className="tabbar md:hidden">
+      {items.map((i) => (
+        <Link key={i.label} href={i.pages[0].href} aria-current={i === cur ? "page" : undefined}>
           <Icon name={i.icon} />{i.short ?? i.label}
         </Link>
       ))}
-      {more.length ? <details className="relative flex flex-1">
-        <summary aria-current={inMore ? "page" : undefined}
-          className="flex flex-1 cursor-pointer list-none flex-col items-center gap-0.5 rounded-lg py-1 text-[11px] font-medium text-faint aria-[current=page]:font-semibold aria-[current=page]:text-brand-ink [&_svg]:size-6">
-          <Icon name="settings" />More
-        </summary>
-        <div className="absolute right-1 bottom-[calc(100%+8px)] grid w-56 gap-0.5 rounded-2xl border border-line bg-surface p-2 shadow-lift">
-          {more.map((i) => (
-            <Link key={i.href} href={i.href} aria-current={active(path, i.href) ? "page" : undefined}
-              onClick={(e) => (e.currentTarget.closest("details") as HTMLDetailsElement | null)?.removeAttribute("open")}
-              className="nav-link">
-              <Icon name={i.icon} />{i.label}
-            </Link>
-          ))}
-        </div>
-      </details> : null}
     </nav>
   );
 }

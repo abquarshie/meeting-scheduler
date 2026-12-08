@@ -6,7 +6,7 @@ import { getPeople, getRows, suspensionText } from "@/lib/data";
 import { addDays, fmtDate, isISODate, today } from "@/lib/dates";
 import { CsvButton, Filters, PersonPick } from "./Controls";
 
-export const metadata: Metadata = { title: "Reports" };
+export const metadata: Metadata = { title: "Summary" };
 
 const SPANS = ["3", "6", "12", "custom"] as const;
 
@@ -15,7 +15,7 @@ type SP = { span?: string; from?: string; to?: string; future?: string; all?: st
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<SP> }) {
   await requireFull(); // not for a weekend-only user
   const [sp, people] = await Promise.all([searchParams, getPeople()]);
-  const head = <PageHead title="Reports" sub="How often each person had a part, to spot anyone left out." />;
+  const head = <PageHead title="Summary" sub="How often each person had a part, to spot anyone left out." />;
   if (!people.length) return <>{head}<Note>No participants yet.</Note></>;
 
   const now = today();
@@ -89,7 +89,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
           </div>
         )}
         <div className="card grid gap-3">
-          <h2 className="section-title mb-0">Person history</h2>
+          <h2 className="section-title mb-0" id="history">One person's parts</h2>
           <PersonPick people={people.map((p) => ({ id: p.id, name: p.name }))} value={personId} />
           {!history.length ? <div className="empty">No assignments yet.</div> : (
             <div className="table-wrap max-h-[60vh] overflow-y-auto">
