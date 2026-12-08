@@ -5,6 +5,14 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 4, date: "2026-12-08", title: "Living as Christians: extra parts and times",
+    items: [
+      "On Create or edit, \"Add a part\" puts a Living part on one week's schedule, even if it isn't in the workbook.",
+      "Each Living part, the Congregation Bible Study included, has a minutes box, so its time can change for that week.",
+      "The schedule sheet and the S-140 print the added parts and the times you set.",
+    ],
+  },
+  {
     id: 3, date: "2026-11-09", title: "Weekend schedule columns",
     items: ["The weekend schedule now reads: date, speaker, talk title, chairman, opening prayer, reader."],
   },

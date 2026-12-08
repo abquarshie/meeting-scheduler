@@ -30,9 +30,14 @@ type EditorData = {
   options: { ids: number[]; labels: Record<string, string>; eligible: number[]; mixed: boolean }[];
   assistantOrder: number[]; assistantLabels: Record<string, string>; unavailable: string[];
   snapshot: { note: string; reason: string } | null; issues: Issue[];
-  talks: { number: string; title: string }[]; activeCount: number;
+  talks: { number: string; title: string }[]; activeCount: number; custom: boolean[];
 };
 type Choices = { aux?: boolean; symposium?: boolean; useWorkbook?: boolean; week?: string | null };
+
+// the parts list as the page sends it back: without the auxiliary-classroom copies, which the server adds again
+const baseSlots = (slots: Slot[]) => slots.filter((s) => s.hall === "main_hall" && s.role !== "Aux Classroom Counselor");
+// a Living part's time can be changed for the week (the Bible Study's too); the reader has no time of its own
+const timed = (s: Slot) => s.section === "Living" && s.part_no !== null && s.hall === "main_hall";
 
 const slotKey = (s: Slot) => `${s.hall}|${s.role}|${s.part_no ?? s.title.toLowerCase()}`;
 
@@ -56,6 +61,8 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
   const [confirm, setConfirm] = useState<null | "undo" | "delete">(null);
   const [choices, setChoices] = useState<Choices>({});
   const touched = useRef(false); // picks changed since the last load: carry them over when the parts list changes
+  const edited = useRef(false); // a part added or removed, or a time changed: keep this parts list across reloads
+  const [adding, setAdding] = useState<null | { title: string; minutes: string }>(null);
 
   const go = (d: string, t: string, m = mode) => {
     const q = new URLSearchParams({ date: d, type: t });
@@ -83,7 +90,54 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
   const change = (next: Choices) => {
     const merged = { ...choices, ...next };
     setChoices(merged);
-    void load(merged, data && touched.current ? { slots: data.slots, picks } : undefined);
+    // switching the workbook week (or to the workbook) starts again from its parts
+    if ("useWorkbook" in next || "week" in next) edited.current = false;
+    const keep = edited.current && data ? { slots: baseSlots(data.slots) } : {};
+    void load({ ...merged, ...keep }, data && (touched.current || edited.current) ? { slots: data.slots, picks } : undefined);
+  };
+
+  // a new parts list (a part added or removed): the server works out who can take each part
+  const reshape = (slots: Slot[], ps: Pick[]) => {
+    edited.current = true;
+    touched.current = true;
+    void load({ ...choices, slots: baseSlots(slots) } as Choices, { slots, picks: ps });
+  };
+
+  const setMinutes = (i: number, value: string) => {
+    const n = value === "" ? null : Math.max(0, Math.min(180, Math.round(Number(value))));
+    if (n !== null && Number.isNaN(n)) return;
+    edited.current = true;
+    touched.current = true;
+    setData((d) => (d ? { ...d, slots: d.slots.map((s, j) => (j === i ? { ...s, minutes: n } : s)) } : d));
+  };
+
+  const addPart = () => {
+    if (!data || !adding) return;
+    const title = adding.title.trim();
+    const minutes = adding.minutes.trim() ? Math.round(Number(adding.minutes)) : null;
+    if (!title || (minutes !== null && (Number.isNaN(minutes) || minutes < 0))) return;
+    const { slots } = data;
+    // after the last Living part, before the Congregation Bible Study, numbered in its place
+    let at = slots.findIndex((s) => s.role === "Bible Study Conductor" && s.hall === "main_hall");
+    if (at < 0) at = slots.map((s) => s.section).lastIndexOf("Living") + 1 || slots.length;
+    const before = slots.slice(0, at).map((s) => s.part_no ?? 0);
+    const no = Math.max(0, ...before) + 1;
+    const part: Slot = {
+      hall: "main_hall", allow_visitor: false, part_no: no, title, role: "Living Part", section: "Living",
+      minutes, student_part: false, needs_assistant: false,
+    };
+    const next = [...slots.slice(0, at), part, ...slots.slice(at).map((s) => (s.part_no !== null ? { ...s, part_no: s.part_no + 1 } : s))];
+    const nextPicks = [...picks.slice(0, at), { sid: null, aid: null, visitor: "", cong: "", isVisitor: false }, ...picks.slice(at)];
+    setAdding(null);
+    reshape(next, nextPicks);
+  };
+
+  const removePart = (i: number) => {
+    if (!data) return;
+    const gone = data.slots[i];
+    const next = data.slots.filter((_, j) => j !== i)
+      .map((s, j) => (j >= i && s.part_no !== null && gone.part_no !== null ? { ...s, part_no: s.part_no - 1 } : s));
+    reshape(next, picks.filter((_, j) => j !== i));
   };
 
   // the checks, re-run shortly after every change so a clash shows the moment it is made
@@ -245,7 +299,20 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
 
   const renderSlot = (i: number) => {
     const s = slots[i], p = picks[i], opt = options[i];
-    const label = data.slotLabels[i];
+    const label = type === MIDWEEK && timed(s) ? (
+      <span className="flex flex-wrap items-center gap-2">
+        <span>{s.part_no}. {s.title}</span>
+        <label className="inline-flex items-center gap-1 text-xs font-normal text-muted">
+          <input className="input w-16! px-2! py-1! text-sm" type="number" min={0} max={180} inputMode="numeric"
+            value={s.minutes ?? ""} onChange={(e) => setMinutes(i, e.target.value)} aria-label={`Minutes for ${s.title}`} />
+          min
+        </label>
+        {data.custom[i] ? (
+          <button type="button" className="btn ghost small text-muted!" onClick={() => removePart(i)} disabled={busy}
+            title="Remove this part" aria-label={`Remove ${s.title}`}><Icon name="trash" /></button>
+        ) : null}
+      </span>
+    ) : data.slotLabels[i];
     const notes = (issuesAt.get(i) ?? []).map((x, k) => <div key={k} className={`slot-issue ${x.level}`}>⚠ {x.text}</div>);
     if (visitorOk(s)) {
       const visitorBox = (
@@ -315,7 +382,7 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
             ))}
           </div>
         ) : null}
-        <select className="input" aria-label={data!.slotLabels[i]} value={p.sid ?? ""}
+        <select className="input" aria-label={s.title || data!.slotLabels[i]} value={p.sid ?? ""}
           onChange={(e) => setPick(i, { sid: e.target.value ? Number(e.target.value) : null })}>
           <option value="">— Unassigned —</option>
           {ids.map((id) => <option key={id} value={id}>{opt.labels[id] ?? people[id]?.name}</option>)}
@@ -334,7 +401,7 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
         {main}
         <div className="grid gap-1.5 self-end">
           <span className="slot-title sm:hidden">Assistant</span>
-          <select className="input" aria-label={`Assistant for ${data!.slotLabels[i]}`} value={p.aid ?? ""}
+          <select className="input" aria-label={`Assistant for ${s.title || data!.slotLabels[i]}`} value={p.aid ?? ""}
             onChange={(e) => setPick(i, { aid: e.target.value ? Number(e.target.value) : null })}>
             <option value="">— Unassigned —</option>
             {pool.map((id) => <option key={id} value={id}>{data!.assistantLabels[id] ?? people[id]?.name}</option>)}
@@ -369,6 +436,9 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
                   <input type="checkbox" checked={wbk.use} onChange={(e) => change({ useWorkbook: e.target.checked })} />
                   Use parts from the uploaded workbook
                 </label>
+                {edited.current || data.custom.some(Boolean) ? (
+                  <div className="caption mt-0">Switching the workbook week, or ticking this box again, goes back to the workbook&apos;s parts and times: parts added for this week and changed times are dropped.</div>
+                ) : null}
                 {wbk.use ? (
                   <label className="field"><span>Workbook week</span>
                     <select className="input" value={wbk.week ?? ""} onChange={(e) => change({ week: e.target.value || null })}>
@@ -452,6 +522,26 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
                 {rows.map((r, k) => (
                   <div key={k} className={r.length > 1 ? "grid gap-4 sm:grid-cols-2" : "grid"}>{r.map(renderSlot)}</div>
                 ))}
+                {type === MIDWEEK && g.section === "Living" ? (adding ? (
+                  <form className="grid gap-2 rounded-xl border border-line p-3" onSubmit={(e) => { e.preventDefault(); addPart(); }}>
+                    <div className="text-sm font-semibold">A part for this week only</div>
+                    <div className="grid gap-2 sm:grid-cols-[minmax(0,1fr)_110px]">
+                      <input className="input" placeholder="Title, e.g. Local Needs" value={adding.title} autoFocus
+                        onChange={(e) => setAdding({ ...adding, title: e.target.value })} aria-label="Title of the part" />
+                      <input className="input" type="number" min={0} max={180} inputMode="numeric" placeholder="Minutes"
+                        value={adding.minutes} onChange={(e) => setAdding({ ...adding, minutes: e.target.value })} aria-label="Minutes" />
+                    </div>
+                    <div className="caption mt-0">It goes before the Congregation Bible Study, numbered in its place. It isn&apos;t added to the workbook.</div>
+                    <div className="btns">
+                      <button type="submit" className="btn primary" disabled={busy || !adding.title.trim()}><Icon name="add" /> Add part</button>
+                      <button type="button" className="btn ghost" onClick={() => setAdding(null)}>Cancel</button>
+                    </div>
+                  </form>
+                ) : (
+                  <button type="button" className="btn w-fit" onClick={() => setAdding({ title: "", minutes: "" })} disabled={busy}>
+                    <Icon name="add" /> Add a part
+                  </button>
+                )) : null}
               </div>
             </section>
           );
