@@ -219,6 +219,12 @@ def _snapshot(meeting_date, meeting_type):
     return {"note": note, "reason": snap["reason"]}
 
 
+def _in_order(wanted, have):
+    """True when every item of wanted appears in have, in the same order."""
+    it = iter(have)
+    return all(any(w == h for h in it) for w in wanted)
+
+
 # ------------------------------------------------------------ the editor
 def op_editor(q):
     """Everything the Create or edit page needs for one meeting."""
@@ -247,10 +253,12 @@ def op_editor(q):
         if brochure:
             matched = wb.week_for_date(brochure, meeting_date)
             wb_parts = brochure[matched]["parts"] if matched else []
-            saved_numbered = [(s["part_no"], s["title"]) for s in saved_slots
+            saved_numbered = [s["title"] for s in saved_slots
                               if s.get("part_no") and s.get("hall", MAIN_HALL) == MAIN_HALL]
-            wb_numbered = [(p["part_no"], p["title"]) for p in wb_parts]
-            differs = bool(saved_slots and matched and saved_numbered != wb_numbered)
+            wb_numbered = [p["title"] for p in wb_parts]
+            # a part added for the week (and its renumbering, or a changed time) isn't a
+            # difference: only a workbook part that is missing or out of order is
+            differs = bool(saved_slots and matched and not _in_order(wb_numbered, saved_numbered))
             use = q.get("useWorkbook")
             use = (not saved_slots) if use is None else bool(use)
             week = q.get("week") if use and q.get("week") in brochure else matched
@@ -271,6 +279,13 @@ def op_editor(q):
                 "gaps": shown.get("gaps", []) if shown else [],
                 "text": shown.get("text", "") if shown else "",
             }
+
+    if meeting_type == MIDWEEK and isinstance(q.get("slots"), list):
+        # the page's own parts list: a Living part added for the week, or a changed time
+        slots = [_clean_slot(s) for s in q["slots"]]
+    workbook_titles = (set(p["title"] for p in brochure[workbook_info["week"]]["parts"])
+                       if workbook_info and workbook_info["week"] else
+                       {p["title"] for p in default_midweek_parts()})
 
     aux_default = db.get_setting("use_aux", "1") == "1"
     aux_on = False
@@ -350,6 +365,9 @@ def op_editor(q):
             "heading", "book", "opening_song", "middle_song", "closing_song", "aux_group",
             "talk_number", "talk_title")},
         "workbook": workbook_info, "aux": aux_on, "symposium": symposium,
+        # Living parts that aren't in the workbook week: added for this week, so removable
+        "custom": [meeting_type == MIDWEEK and s["role"] == "Living Part"
+                   and s["title"] not in workbook_titles for s in slots],
         "people": people, "options": options, "assistantOrder": [int(p) for p in assistant_order],
         "assistantLabels": assistant_labels, "unavailable": unavailable,
         "snapshot": _snapshot(meeting_date, meeting_type), "issues": issues,
