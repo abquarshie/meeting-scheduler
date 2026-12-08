@@ -71,7 +71,7 @@ function Letters({ guests, defaultGuest, letter }: {
           ) : !guest.congregation ? (
             <>
               <Note tone="warn">This speaker&apos;s congregation isn&apos;t recorded yet. Fill in &quot;His congregation&quot; next to his name on the schedule.</Note>
-              <Link className="btn w-fit" href={`/schedule?date=${guest.date}&type=${encodeURIComponent(WEEKEND)}&mode=edit`}><Icon name="edit" /> Open this schedule</Link>
+              <Link className="btn w-fit" href={`/schedule?date=${guest.date}&type=${encodeURIComponent(WEEKEND)}`}><Icon name="edit" /> Open this schedule</Link>
             </>
           ) : (
             <button type="button" className="btn primary w-fit" disabled={busy} onClick={() => act(() => download("invitation", { row: guest.id }))}>
