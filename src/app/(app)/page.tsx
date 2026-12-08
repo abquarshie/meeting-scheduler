@@ -154,7 +154,7 @@ export default async function Home() {
               {attention.map((a) => (
                 <Link key={a.text} href={a.href} className="row-link">
                   <span className={`row-icon ${iconTone[a.tone]}`}><Icon name={a.icon} /></span>
-                  <span className="min-w-0 text-[13px]">{a.text}</span>
+                  <span className="min-w-0 text-sm">{a.text}</span>
                   <span className="chev"><Icon name="chevron" /></span>
                 </Link>
               ))}
@@ -168,8 +168,8 @@ export default async function Home() {
                   <Link key={key(m.date, m.type)} href={editHref(m.date, m.type)} className="row-link">
                     <span className="datebox"><span>{mon}</span><b>{day}</b></span>
                     <span className="grid min-w-0 flex-1">
-                      <span className="text-[13px] font-semibold">{m.type === MIDWEEK ? "Midweek" : "Weekend"}</span>
-                      <span className="truncate text-xs text-muted" title={detail || undefined}>{detail}</span>
+                      <span className="text-sm font-semibold">{m.type === MIDWEEK ? "Midweek" : "Weekend"}</span>
+                      <span className="truncate text-[13px] text-muted" title={detail || undefined}>{detail}</span>
                     </span>
                     <span className={`pill flex-none ${open ? "warn" : "ok"}`}>{open ? `${open} open` : "Filled"}</span>
                     <span className="chev"><Icon name="chevron" /></span>

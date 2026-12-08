@@ -5,6 +5,7 @@ import { SideNav, TabBar, Toolbar, type NavItem } from "@/components/Nav";
 import { requireUser, roleOf } from "@/lib/auth";
 import { LANGUAGES } from "@/lib/constants";
 import { prisma } from "@/lib/db";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { WhatsNew } from "@/components/WhatsNew";
 
 export const dynamic = "force-dynamic"; // always the latest schedules
@@ -40,7 +41,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       <aside className="sidebar">
         <a className="sidebar-home" href="/">
           <img src="/icon.svg" alt="" className="size-8 rounded-[8px] shadow-soft" />
-          <span className="leading-tight">Meeting Scheduler<span className="block text-[11px] font-normal text-muted">Home</span></span>
+          <span className="leading-tight">Meeting Scheduler<span className="block text-xs font-normal text-muted">Home</span></span>
         </a>
         <SideNav items={items} />
         <div className="mt-auto grid gap-3 pt-4">
@@ -48,8 +49,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           <div className="flex items-center gap-2.5 px-1">
             <span className="avatar">{initials}</span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px] font-semibold">{user}</span>
-              <span className="block text-[11px] text-muted">{weekend ? "Weekend meeting" : "Signed in"}</span>
+              <span className="block truncate text-sm font-semibold">{user}</span>
+              <span className="block text-xs text-muted">{weekend ? "Weekend meeting" : "Signed in"}</span>
             </span>
             <form action={signOutAction}>
               <button className="btn ghost small text-muted!" type="submit" title="Sign out" aria-label="Sign out"><Icon name="logout" /></button>
@@ -59,6 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
       <div className="min-w-0">
         <Toolbar items={items}>
+          <ThemeSwitch />
           <span className="avatar size-7! text-[11px] md:hidden">{initials}</span>
           <form action={signOutAction} className="md:hidden">
             <button className="btn ghost small text-muted!" type="submit" aria-label="Sign out"><Icon name="logout" /></button>

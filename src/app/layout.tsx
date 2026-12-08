@@ -15,9 +15,15 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: dark)", color: "#242426" }],
 };
 
+const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light")document.documentElement.dataset.theme=t}catch(e){}`;
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en-GB">
+    <html lang="en-GB" suppressHydrationWarning>
+      <head>
+        {/* the light/dark choice from the toolbar switch, applied before the first paint */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       <body><Toaster>{children}</Toaster></body>
     </html>
   );

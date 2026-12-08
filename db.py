@@ -24,6 +24,7 @@ from constants import (
     WEEKEND,
 )
 from utils import (
+    as_date,
     default_section,
     fmt_date,
     infer_role,
@@ -1169,11 +1170,90 @@ def next_assignment_details(meeting_date):
     return out
 
 
+def part_counts(start, end, exclude_date=None):
+    """person -> how many parts they had or assisted on between start and end
+    (inclusive), leaving out exclude_date (the meeting being filled)."""
+    start, end, skip = str(start), str(end), _key(exclude_date)
+    out = {}
+    for pid, when, *_ in _assignment_rows(schema()):
+        if start <= when <= end and when != skip:
+            out[pid] = out.get(pid, 0) + 1
+    return out
+
+
+def nearby_assignments(meeting_date, days=7):
+    """person -> [(date, what)] for every part they have within `days` of this
+    meeting on either side, this meeting's own date left out. A week either
+    way covers last week, next week and the other meeting of this week."""
+    when = as_date(meeting_date)
+    if not when:
+        return {}
+    lo, hi = str(when - timedelta(days=days)), str(when + timedelta(days=days))
+    here = str(when)
+    out = {}
+    for pid, day, role, part_name, assisted in _assignment_rows(schema()):
+        if lo <= day <= hi and day != here:
+            what = (role or part_name or "").strip()
+            out.setdefault(pid, []).append((day, f"assisting, {what}" if assisted else what))
+    return out
+
+
+def last_assist_dates(meeting_date=None):
+    """person -> latest date before this meeting they assisted on a part."""
+    cutoff = _key(meeting_date)
+    out = {}
+    for pid, when, _, _, assisted in _assignment_rows(schema()):
+        if assisted and (not cutoff or when < cutoff) and when > out.get(pid, ""):
+            out[pid] = when
+    return out
+
+
+@st.cache_data(show_spinner=False)
+def _pairs(schema_name):
+    with get_conn() as conn:
+        rows = conn.execute(
+            """SELECT student_id, assistant_id, meeting_date FROM schedules
+                WHERE student_id IS NOT NULL AND assistant_id IS NOT NULL""").fetchall()
+    return [(a, b, str(d)) for a, b, d in rows]
+
+
+def recent_pairs(meeting_date, days=365):
+    """{frozenset({student, assistant}): times} for pairs that worked together
+    in the year before this meeting."""
+    when = as_date(meeting_date)
+    lo = str(when - timedelta(days=days)) if when else ""
+    here = str(when) if when else "9999"
+    out = {}
+    for a, b, d in _pairs(schema()):
+        if lo <= d < here:
+            k = frozenset((a, b))
+            out[k] = out.get(k, 0) + 1
+    return out
+
+
+def monthly_limits():
+    """person -> the most parts a month they should get (People page), {} if
+    nobody has a limit."""
+    try:
+        raw = json.loads(get_setting("monthly_limits", "") or "{}")
+    except ValueError:
+        return {}
+    out = {}
+    for k, v in raw.items():
+        try:
+            if int(v) > 0:
+                out[int(k)] = int(v)
+        except (TypeError, ValueError):
+            continue
+    return out
+
+
 def _forget_schedules():
     """Call after anything that changes the schedules table."""
     _schedules.clear()
     _assignment_rows.clear()
     _lookup.clear()
+    _pairs.clear()
     _meetings.clear()
 
 

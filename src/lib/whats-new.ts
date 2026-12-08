@@ -5,6 +5,17 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 6, date: "2026-12-08", title: "Fairer suggestions, and a dark mode switch",
+    items: [
+      "Suggest now gives parts to whoever has had the fewest in the last two months.",
+      "It avoids giving anyone parts two weeks running, or a midweek and a weekend part in the same week, unless nobody else is free.",
+      "Assistants take turns too, and the same student and assistant aren't paired again and again.",
+      "On People you can set the most parts a month for someone. Suggest keeps to it, and the schedule warns if it's passed.",
+      "Each suggestion now says why that person was chosen.",
+      "A sun and moon button at the top switches between light and dark. Each phone or computer remembers its own choice.",
+    ],
+  },
+  {
     id: 5, date: "2026-12-08", title: "A simpler, Mac-style app",
     items: [
       "The menu is down to five: Schedule, People, Send & print, Public talks and Settings. Tap the app name to go Home.",
