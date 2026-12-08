@@ -5,9 +5,18 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 5, date: "2026-12-08", title: "A simpler, Mac-style app",
+    items: [
+      "The menu is down to five: Schedule, People, Send & print, Public talks and Settings. Tap the app name to go Home.",
+      "Pages that belong together are one tap apart along the top: Month, Edit a week and Workbook; People and Summary; Print and Reminders.",
+      "Public talks has three tabs instead of five: Letters, Speakers and Talks.",
+      "The app now looks like a Mac app and follows your light or dark setting. On a Mac, open it in Safari and choose File, then Add to Dock, to give it its own window.",
+    ],
+  },
+  {
     id: 4, date: "2026-12-08", title: "Living as Christians: extra parts and times",
     items: [
-      "On Create or edit, \"Add a part\" puts a Living part on one week's schedule, even if it isn't in the workbook.",
+      "On Edit a week, \"Add a part\" puts a Living part on one week's schedule, even if it isn't in the workbook.",
       "Each Living part, the Congregation Bible Study included, has a minutes box, so its time can change for that week.",
       "The schedule sheet and the S-140 print the added parts and the times you set.",
     ],

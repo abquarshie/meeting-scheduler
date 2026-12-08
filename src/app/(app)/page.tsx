@@ -1,10 +1,9 @@
 import Link from "next/link";
 import { Icon } from "@/components/icons";
-import { Bar, Stat } from "@/components/ui";
 import { getUser, roleOf } from "@/lib/auth";
 import { BACKUP_REMINDER_DAYS, LANGUAGES, MIDWEEK, SECTION_COLORS, SECTION_TITLES, WEEKEND } from "@/lib/constants";
 import {
-  awayBetween, fillCounts, getEvents, getMetas, getPeople, getRows, getSettings, getWorkbook, isSuspended, key,
+  fillCounts, getEvents, getMetas, getPeople, getRows, getSettings, getWorkbook, key,
   meetingRows, savedMeetings, setting, templateNames, workbookStatus,
 } from "@/lib/data";
 import { addDays, daysAway, daysBetween, longDate, shortDay, today } from "@/lib/dates";
@@ -49,11 +48,6 @@ export default async function Home() {
     .filter((w) => w.status === "to create" && w.meeting >= now).sort((a, b) => a.meeting.localeCompare(b.meeting));
   const gap = toCreate[0];
 
-  const soon = upcoming.filter((m) => m.date <= addDays(now, 28));
-  const openSoon = soon.reduce((n, m) => { const c = fillCounts(meetingRows(rows, m.date, m.type)); return n + c.needed - c.filled; }, 0);
-  const notCreated = toCreate.filter((w) => w.meeting <= addDays(now, 28));
-  const away = await awayBetween(now, addDays(now, 6));
-  for (const p of people) if (isSuspended(p, now)) away.add(p.id);
   const lastExport = setting(settings, "last_export");
   const backupDays = lastExport ? daysBetween(lastExport, now) : null;
 
@@ -150,62 +144,41 @@ export default async function Home() {
           </div>
         )}
 
-        {people.length ? (
-          <div className="grid grid-cols-3 gap-2.5 md:gap-4">
-            {!soon.length && notCreated.length
-              ? <Stat label="Weeks not created" value={notCreated.length} icon="calendar" tone="warn" sub="in the next 4 weeks" />
-              : <Stat label="Open slots" value={openSoon} icon="clock" tone={openSoon ? "warn" : "ok"}
-                  sub={soon.length && notCreated.length ? `next 4 weeks · ${notCreated.length} week(s) not created` : "next 4 weeks"} />}
-            <Stat label="Active participants" value={people.filter((p) => p.active).length} icon="people" sub={`${people.length} in total`} />
-            <Stat label="Away or suspended" value={away.size} icon="away" sub="this week" />
-          </div>
-        ) : null}
-
-        <div className={`grid gap-4 md:gap-5 ${attention.length && upcoming.length > 1 ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)]" : ""}`}>
-          {attention.length ? (
-            <div className="card">
-              <div className="card-head"><h2>Needs attention</h2><span className="pill warn">{attention.length}</span></div>
-              <div className="rows">
-                {attention.map((a) => (
-                  <Link key={a.text} href={a.href} className="row-link">
-                    <span className={`row-icon ${iconTone[a.tone]}`}><Icon name={a.icon} /></span>
-                    <span className="min-w-0 text-sm">{a.text}</span>
+        {attention.length || upcoming.length > 1 ? (
+          <div className="card">
+            <div className="card-head">
+              <h2>Up next</h2>
+              {weekend ? null : <Link className="text-[13px] font-medium no-underline" href="/month">Whole month</Link>}
+            </div>
+            <div className="rows">
+              {attention.map((a) => (
+                <Link key={a.text} href={a.href} className="row-link">
+                  <span className={`row-icon ${iconTone[a.tone]}`}><Icon name={a.icon} /></span>
+                  <span className="min-w-0 text-[13px]">{a.text}</span>
+                  <span className="chev"><Icon name="chevron" /></span>
+                </Link>
+              ))}
+              {upcoming.slice(1, 9).map((m) => {
+                const meta = metas.get(key(m.date, m.type));
+                const c = fillCounts(meetingRows(rows, m.date, m.type));
+                const open = c.needed - c.filled;
+                const [day, mon] = shortDay(m.date).split(" ").slice(1);
+                const detail = (m.type === MIDWEEK ? meta?.heading : talkText(meta)) || "";
+                return (
+                  <Link key={key(m.date, m.type)} href={editHref(m.date, m.type)} className="row-link">
+                    <span className="datebox"><span>{mon}</span><b>{day}</b></span>
+                    <span className="grid min-w-0 flex-1">
+                      <span className="text-[13px] font-semibold">{m.type === MIDWEEK ? "Midweek" : "Weekend"}</span>
+                      <span className="truncate text-xs text-muted" title={detail || undefined}>{detail}</span>
+                    </span>
+                    <span className={`pill flex-none ${open ? "warn" : "ok"}`}>{open ? `${open} open` : "Filled"}</span>
                     <span className="chev"><Icon name="chevron" /></span>
                   </Link>
-                ))}
-              </div>
+                );
+              })}
             </div>
-          ) : null}
-
-          {upcoming.length > 1 ? (
-            <div className="card">
-              <div className="card-head"><h2>Coming up</h2>{weekend ? null : <Link className="text-sm font-medium no-underline" href="/month">Month overview</Link>}</div>
-              <div className="rows">
-                {upcoming.slice(1, 9).map((m) => {
-                  const meta = metas.get(key(m.date, m.type));
-                  const c = fillCounts(meetingRows(rows, m.date, m.type));
-                  const pct = c.needed ? Math.round((100 * c.filled) / c.needed) : 100;
-                  const open = c.needed - c.filled;
-                  const [day, mon] = shortDay(m.date).split(" ").slice(1);
-                  return (
-                    <Link key={key(m.date, m.type)} href={editHref(m.date, m.type)} className="row-link">
-                      <span className="datebox"><b>{day}</b><span>{mon}</span></span>
-                      <span className="grid min-w-0 flex-1 gap-1.5">
-                        <span className="flex min-w-0 items-center gap-2 text-sm">
-                          <span className="flex-none font-semibold">{m.type === MIDWEEK ? "Midweek" : "Weekend"}</span>
-                          <span className="min-w-0 truncate text-muted" title={(m.type === MIDWEEK ? meta?.heading : talkText(meta)) || undefined}>{(m.type === MIDWEEK ? meta?.heading : talkText(meta)) || ""}</span>
-                        </span>
-                        <Bar pct={pct} label="Filled" />
-                      </span>
-                      <span className={`pill flex-none ${open ? "warn" : "ok"}`}>{open ? `${open} open` : "Filled"}</span>
-                      <span className="chev"><Icon name="chevron" /></span>
-                    </Link>
-                  );
-                })}
-              </div>
-            </div>
-          ) : null}
-        </div>
+          </div>
+        ) : null}
       </div>
     </>
   );
