@@ -82,7 +82,7 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
         meetings={meetings.map((m) => ({ value: key(m.date, m.type), label: `${fmtDate(m.date)} · ${m.type}` }))}
         meeting={key(meeting.date, meeting.type)} months={allMonths} month={month}
         chosen={chosen.map((m) => key(m.date, m.type))} chosenText={chosen.map((m) => `${fmtDate(m.date)} · ${m.type}`).join(", ")}
-        summary={summary} editHref={`/schedule?${new URLSearchParams({ date: meeting.date, type: meeting.type, mode: "edit" })}`}
+        summary={summary} editHref={`/schedule?${new URLSearchParams({ date: meeting.date, type: meeting.type })}`}
         slipCount={slipCount} slipAux={slipAux} hasS89={templates.has(`s89_${language}`)} hasS140={templates.has(`s140_${language}`)}
         weekendMonths={[...new Set(meetings.filter((m) => m.type === WEEKEND).map((m) => m.date.slice(0, 7)))].sort()}
         weekendMeetings={meetings.filter((m) => m.type === WEEKEND).map((m) => key(m.date, m.type))}

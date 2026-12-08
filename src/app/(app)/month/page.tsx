@@ -39,7 +39,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
     lines.push({
       date: mt.date, meeting: mt.type, pct: Math.round((100 * c.filled) / Math.max(c.needed, 1)), open: c.needed - c.filled,
       aux: r.some((x) => x.hall !== MAIN_HALL) ? "Yes" : "", heading: meta?.heading || talkText(meta),
-      href: `/schedule?${new URLSearchParams({ date: mt.date, type: mt.type, mode: "edit" })}`,
+      href: `/schedule?${new URLSearchParams({ date: mt.date, type: mt.type })}`,
     });
   }
   const toCreate: { date: string; label: string }[] = [];

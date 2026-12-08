@@ -7,7 +7,7 @@ import { Confirm } from "@/components/Sheet";
 import { Bar, Note } from "@/components/ui";
 import { useAct } from "@/components/useAct";
 import { CATEGORIES, MEETING_TYPES, MIDWEEK, SECTION_COLORS, SECTION_TITLES } from "@/lib/constants";
-import { fmtDate } from "@/lib/dates";
+import { addDays, fmtDate, weekStart } from "@/lib/dates";
 import { talkLabel } from "@/lib/text";
 
 type Slot = {
@@ -47,8 +47,8 @@ function sameFamily(people: Record<string, PersonInfo>, a: number | null, b: num
   return Boolean(fa) && fa === people[b]?.family;
 }
 
-export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
-  date: string; type: string; mode: "new" | "edit"; saved: { date: string; type: string }[]; types?: readonly string[];
+export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
+  date: string; type: string; types?: readonly string[]; days?: Record<string, number>;
 }) {
   const router = useRouter();
   const [busy, act] = useAct();
@@ -66,10 +66,8 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
   const edited = useRef(false); // a part added or removed, or a time changed: keep this parts list across reloads
   const [adding, setAdding] = useState<null | { title: string; minutes: string }>(null);
 
-  const go = (d: string, t: string, m = mode) => {
-    const q = new URLSearchParams({ date: d, type: t });
-    if (m === "edit") q.set("mode", "edit");
-    router.replace(`/schedule?${q.toString()}`);
+  const go = (d: string, t: string) => {
+    router.replace(`/schedule?${new URLSearchParams({ date: d, type: t }).toString()}`);
   };
 
   const load = useCallback(async (next: Choices, carry?: { slots: Slot[]; picks: Pick[] }) => {
@@ -166,36 +164,27 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
     return m;
   }, [issues]);
 
+  // one way in: pick the meeting and the week; a saved one opens for editing, otherwise it is a new one
   const header = (
-    <div className="card mb-4 grid gap-3">
-      <div className="seg w-fit" role="group" aria-label="Mode">
-        <button type="button" aria-pressed={mode === "new"} onClick={() => go(date, type, "new")}>Create new</button>
-        <button type="button" aria-pressed={mode === "edit"} onClick={() => go(saved[0]?.date ?? date, saved[0]?.type ?? type, "edit")}>Edit saved</button>
-      </div>
-      {mode === "edit" ? (
-        saved.length ? (
-          <label className="field"><span>Saved schedule</span>
-            <select className="input" value={`${date}|${type}`} onChange={(e) => { const [d, t] = e.target.value.split("|"); go(d, t); }}>
-              {!saved.some((m) => m.date === date && m.type === type) ? <option value={`${date}|${type}`}>{fmtDate(date)} · {type}</option> : null}
-              {saved.map((m) => <option key={`${m.date}|${m.type}`} value={`${m.date}|${m.type}`}>{fmtDate(m.date)} · {m.type}</option>)}
-            </select>
-          </label>
-        ) : <Note>No saved schedules yet.</Note>
-      ) : (
-        <div className="row2">
-          <label className="field"><span>Meeting type</span>
-            <select className="input" value={type} onChange={(e) => go(date, e.target.value)}>
-              {types.map((t) => <option key={t}>{t}</option>)}
-            </select>
-          </label>
-          <label className="field"><span>Meeting date</span>
-            <input className="input" type="date" value={date} onChange={(e) => e.target.value && go(e.target.value, type)} />
-          </label>
+    <div className="card mb-4 flex flex-wrap items-center gap-x-4 gap-y-3">
+      {types.length > 1 ? (
+        <div className="seg" role="group" aria-label="Meeting">
+          {types.map((t) => (
+            <button key={t} type="button" aria-pressed={t === type}
+              onClick={() => go(t in days ? addDays(weekStart(date), days[t]) : date, t)}>{t === MIDWEEK ? "Midweek" : "Weekend"}</button>
+          ))}
         </div>
-      )}
+      ) : null}
+      <div className="flex items-center gap-1.5">
+        <button type="button" className="btn small" aria-label="Previous week" onClick={() => go(addDays(date, -7), type)}><Icon name="back" /></button>
+        <input className="input w-auto!" type="date" aria-label="Meeting date" value={date}
+          onChange={(e) => e.target.value && go(e.target.value, type)} />
+        <button type="button" className="btn small" aria-label="Next week" onClick={() => go(addDays(date, 7), type)}><Icon name="chevron" /></button>
+      </div>
       {data ? (
-        <div className="text-sm text-muted">
-          <b className="text-ink">{data.weekLabel}</b>{data.relative ? ` · ${data.relative}` : ""}
+        <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
+          <b className="text-ink">{data.weekLabel}</b>{data.relative ? <span>{data.relative}</span> : null}
+          {!data.event ? <span className={`pill ${data.saved ? "ok" : "neutral"}`}>{data.saved ? "Saved" : "Not created yet"}</span> : null}
         </div>
       ) : null}
     </div>
@@ -288,7 +277,7 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
             {data.talks.map((t) => <option key={t.number} value={t.number}>{talkLabel(t.number, t.title)}</option>)}
             <option value="__type">Not in the list (type it in)</option>
           </select>
-        ) : <div className="caption mt-0">No talks stored yet. Add them under Public talks → Talk list and they appear here.</div>}
+        ) : <div className="caption mt-0">No talks stored yet. Add them under Public talks → Talks and they appear here.</div>}
         {!known ? (
           <div className="grid gap-2 sm:grid-cols-[110px_minmax(0,1fr)]">
             <input className="input" placeholder="Talk no." value={meta.talk_number}
@@ -430,10 +419,11 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
     <>
       {header}
       <div className="stack">
-        {mode === "new" && data.saved ? <Note>A schedule is already saved for this date. It&apos;s loaded below, and saving will replace it.</Note> : null}
 
         {type === MIDWEEK ? (
-          <div className="card grid gap-3">
+          <details className="card" open={!wbk || !wbk.matched || wbk.differs || !wbk.week || wbk.gaps.length > 0}>
+            <summary>Workbook parts{wbk?.week ? ` · ${wbk.week}` : wbk ? "" : " · standard list"}{wbk && !wbk.use ? " · not used" : ""}</summary>
+            <div className="grid gap-3">
             {wbk ? (
               <>
                 {!wbk.matched ? <Note tone="warn">No workbook week covers {fmtDate(date)}. Check the week dates on the Workbook page, or pick the week yourself below.</Note> : null}
@@ -468,16 +458,8 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
                 ) : null}
               </>
             ) : <div className="caption mt-0">Using the standard 8-part list. Upload the workbook PDF to get this week&apos;s real part numbers and titles.</div>}
-            <label className="check">
-              <input type="checkbox" checked={data.aux} onChange={(e) => change({ aux: e.target.checked })} />
-              Auxiliary classroom this week
-            </label>
-            {data.aux ? (
-              <label className="field max-w-xs"><span>Group using the auxiliary classroom</span>
-                <input className="input" placeholder="e.g. 1" value={meta.aux_group} onChange={(e) => setMeta({ ...meta, aux_group: e.target.value })} />
-              </label>
-            ) : null}
-          </div>
+            </div>
+          </details>
         ) : (
           <div className="card grid gap-2">
             <label className="check">
@@ -488,22 +470,30 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
           </div>
         )}
 
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          {data.unavailable.length ? (
-            <details className="text-sm">
-              <summary className="cursor-pointer font-semibold text-muted">{data.unavailable.length} not available this week</summary>
-              <div className="mt-1">{data.unavailable.join(", ")}</div>
-              <div className="caption">Away, going out to speak elsewhere, suspended or inactive. They are left out of the lists below.</div>
-            </details>
-          ) : <span />}
-          <button type="button" className="btn" onClick={suggest} disabled={busy}
-            title="Fills only the empty slots. Anyone already chosen stays, and is not suggested anywhere else.">
-            <Icon name="sparkle" /> Suggest
-          </button>
-        </div>
+        {data.unavailable.length ? (
+          <details className="text-sm">
+            <summary className="cursor-pointer font-semibold text-muted">{data.unavailable.length} not available this week</summary>
+            <div className="mt-1">{data.unavailable.join(", ")}</div>
+            <div className="caption">Away, going out to speak elsewhere, suspended or inactive. They are left out of the lists below.</div>
+          </details>
+        ) : null}
 
         <details className="card">
-          <summary>Meeting details (used on the S-140)</summary>
+          <summary>Meeting details{type === MIDWEEK ? ` · songs, heading${data.aux ? ", auxiliary classroom" : ""}` : ""}</summary>
+          {type === MIDWEEK ? (
+            <div className="mb-3 grid gap-3">
+              <label className="check">
+                <input type="checkbox" checked={data.aux} onChange={(e) => change({ aux: e.target.checked })} />
+                Auxiliary classroom this week
+              </label>
+              {data.aux ? (
+                <label className="field max-w-xs"><span>Group using the auxiliary classroom</span>
+                  <input className="input" placeholder="e.g. 1" value={meta.aux_group} onChange={(e) => setMeta({ ...meta, aux_group: e.target.value })} />
+                </label>
+              ) : null}
+            </div>
+          ) : null}
+          <div className="caption mt-0 mb-3">Used on the S-140.</div>
           <div className="row2">
             {([["heading", "Heading"], ["book", "Bible reading"], ["opening_song", "Opening song"], ["middle_song", "Middle song"],
               ["closing_song", "Closing song"]] as const).map(([k, l]) => (
@@ -553,21 +543,29 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
           );
         })}
 
-        {issues.length ? (
-          <div className="card grid gap-2">
-            <div className="font-semibold">Checks · {issues.length} to look at</div>
-            {errors.map((x, k) => <Note key={`e${k}`} tone="error">{x.text}</Note>)}
-            {warnings.map((x, k) => <Note key={`w${k}`} tone="warn">{x.text}</Note>)}
-            {errors.length ? <div className="caption mt-0">Saving is blocked until the red items are fixed.</div> : null}
+        {/* problems show under their parts; only the few that belong to no part are listed here */}
+        {issues.some((x) => !x.slots.length) ? (
+          <div className="grid gap-2">
+            {issues.filter((x) => !x.slots.length).map((x, k) => <Note key={k} tone={x.level === "error" ? "error" : "warn"}>{x.text}</Note>)}
           </div>
         ) : null}
 
         <div className="card savebar">
           <div className="min-w-48 flex-1">
-            <div className="mb-1 text-sm font-semibold">{needed - filled ? `${filled} of ${needed} filled, ${needed - filled} still open` : `All ${needed} filled`}</div>
+            <div className="mb-1 flex flex-wrap items-center gap-x-2 text-sm font-semibold">
+              <span>{needed - filled ? `${filled} of ${needed} filled, ${needed - filled} still open` : `All ${needed} filled`}</span>
+              {errors.length ? <span className="pill bad">{errors.length} to fix before saving</span> : null}
+              {warnings.length ? <span className="pill warn">{warnings.length} {warnings.length === 1 ? "warning" : "warnings"}</span> : null}
+            </div>
             <Bar pct={needed ? (100 * filled) / needed : 100} label="Filled" />
           </div>
           <div className="btns max-sm:w-full max-sm:flex-nowrap">
+            {needed - filled ? (
+              <button type="button" className="btn" onClick={suggest} disabled={busy}
+                title="Fills only the empty slots. Anyone already chosen stays, and is not suggested anywhere else.">
+                <Icon name="sparkle" /><span className="max-sm:sr-only">Suggest</span>
+              </button>
+            ) : null}
             <button type="button" className="btn primary max-sm:flex-1" onClick={save} disabled={busy || errors.length > 0}><Icon name="save" /> Save schedule</button>
             {data.snapshot ? <button type="button" className="btn" onClick={() => setConfirm("undo")} disabled={busy}><Icon name="undo" /><span className="max-sm:sr-only">Undo</span></button> : null}
             {data.saved ? <button type="button" className="btn danger" onClick={() => setConfirm("delete")} disabled={busy}><Icon name="trash" /><span className="max-sm:sr-only">Delete</span></button> : null}

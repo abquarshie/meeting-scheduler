@@ -222,7 +222,7 @@ export function eventWeeks(events: EventPeriod[]): Map<string, string> {
   return out;
 }
 
-function meetingDayOffset(settings: Map<string, string>, type: string): number {
+export function meetingDayOffset(settings: Map<string, string>, type: string): number {
   const name = setting(settings, type === MIDWEEK ? "midweek_day" : "weekend_day", type === MIDWEEK ? "Wednesday" : "Sunday");
   const i = WEEKDAYS.indexOf(name);
   return i >= 0 ? i : type === MIDWEEK ? 2 : 6;

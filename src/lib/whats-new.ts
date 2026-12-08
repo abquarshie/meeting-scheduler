@@ -5,6 +5,15 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 7, date: "2026-12-08", title: "Simpler Home and Edit a week",
+    items: [
+      "Home shows the next meeting in a smaller card, then one short list: what needs doing and the next few meetings.",
+      "Edit a week has no more Create new or Edit saved. Pick Midweek or Weekend, then the week with the arrows. A saved week opens for editing, and a new one starts empty.",
+      "Suggest is now in the bottom bar next to Save, along with a count of any problems. Each problem shows under its part.",
+      "The workbook box only opens when something needs a look. The auxiliary classroom is under Meeting details.",
+    ],
+  },
+  {
     id: 6, date: "2026-12-08", title: "Fairer suggestions, and a dark mode switch",
     items: [
       "Suggest now gives parts to whoever has had the fewest in the last two months.",
