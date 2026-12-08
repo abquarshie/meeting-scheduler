@@ -2,7 +2,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  addAway, addPerson, clearAway, deletePerson, setSuspension, updatePerson, upcomingFor, type PersonInput,
+  addAway, addPerson, clearAway, deletePerson, setMonthlyLimit, setSuspension, updatePerson, upcomingFor, type PersonInput,
 } from "@/actions/participants";
 import { Icon } from "@/components/icons";
 import { Confirm } from "@/components/Sheet";
@@ -74,9 +74,9 @@ function PersonForm({ initial, families, submit, button, withActive }: {
   );
 }
 
-export function People({ people, families, tab, selected, last, used, away }: {
+export function People({ people, families, tab, selected, last, used, away, limits }: {
   people: Person[]; families: string[]; tab: string; selected: number;
-  last: Record<number, string>; used: Record<number, number>; away: Record<number, string[]>;
+  last: Record<number, string>; used: Record<number, number>; away: Record<number, string[]>; limits: Record<number, number>;
 }) {
   const router = useRouter();
   const path = usePathname();
@@ -99,15 +99,16 @@ export function People({ people, families, tab, selected, last, used, away }: {
             submit={(p) => act(() => addPerson(p), () => { setAddKey((k) => k + 1); router.refresh(); })} />
         </div>
       ) : tab === "edit" ? (
-        people.length ? <Edit key={selected} people={people} families={families} id={selected} used={used} away={away}
+        people.length ? <Edit key={selected} people={people} families={families} id={selected} used={used} away={away} limits={limits}
           pick={(id) => go("edit", id)} busy={busy} act={act} /> : <Note>No participants yet.</Note>
       ) : <List people={people} last={last} />}
     </>
   );
 }
 
-function Edit({ people, families, id, used, away, pick, busy, act }: {
+function Edit({ people, families, id, used, away, limits, pick, busy, act }: {
   people: Person[]; families: string[]; id: number; used: Record<number, number>; away: Record<number, string[]>;
+  limits: Record<number, number>;
   pick: (id: number) => void; busy: boolean; act: ReturnType<typeof useAct>[1];
 }) {
   const router = useRouter();
@@ -119,6 +120,7 @@ function Edit({ people, families, id, used, away, pick, busy, act }: {
   const [start, setStart] = useState("");
   const [end, setEnd] = useState("");
   const [confirm, setConfirm] = useState(false);
+  const [limit, setLimit] = useState(limits[p.id] ? String(limits[p.id]) : "");
   const refresh = () => router.refresh();
 
   useEffect(() => {
@@ -161,6 +163,20 @@ function Edit({ people, families, id, used, away, pick, busy, act }: {
           ) : null}
           <button type="button" className="btn w-fit" disabled={busy}
             onClick={() => act(() => setSuspension(p.id, sus, sus && !openEnded ? until : null), refresh)}>Save suspension</button>
+        </div>
+      </details>
+
+      <details className="card" open={Boolean(limits[p.id])} key={`l${p.id}`}>
+        <summary>Most parts a month{limits[p.id] ? ` (${limits[p.id]})` : ""}</summary>
+        <div className="form">
+          <div className="caption mt-0">For someone who should be given parts less often. Suggest keeps to it unless nobody else is free, and the schedule warns when it is passed. Leave it empty for no limit.</div>
+          <div className="flex flex-wrap items-end gap-2">
+            <label className="field w-40"><span>Parts a month</span>
+              <input className="input" type="number" min={1} max={20} inputMode="numeric" value={limit} placeholder="No limit"
+                onChange={(e) => setLimit(e.target.value)} /></label>
+            <button type="button" className="btn" disabled={busy}
+              onClick={() => act(() => setMonthlyLimit(p.id, limit.trim() ? Number(limit) : null), refresh)}>Save limit</button>
+          </div>
         </div>
       </details>
 

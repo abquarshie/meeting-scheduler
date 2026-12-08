@@ -945,3 +945,55 @@ def test_weeks_recorded_before_kinds_existed_get_one(core):
     assert core.event_for("2026-07-08") == "convention"
     assert core.event_for("2026-03-04") == "assembly"
     assert core.event_for("2026-05-06") == "assembly"
+
+
+def _one_part(core, date_, role, pid):
+    slots = core.build_midweek_slots(core.default_midweek_parts())
+    names = dict(zip(core.get_students()["id"], core.get_students()["name"]))
+    i = next(i for i, s in enumerate(slots) if s["role"] == role)
+    core.save_schedule(date_, core.MIDWEEK, slots, {i: (pid, None)}, {}, names)
+
+
+def _chair_only(core):
+    slots = core.build_midweek_slots(core.default_midweek_parts())
+    return [next(s for s in slots if s["role"] == "Chairman")]
+
+
+def test_fewest_parts_lately_goes_first(core, people):
+    """Waiting longest for this part used to decide alone, so someone busy with
+    other parts was still 'next' for the chair."""
+    _one_part(core, "2027-06-02", "Chairman", people["Nii Tetteh"])
+    _one_part(core, "2027-05-12", "Prayer", people["Kofi Mensah"])
+    _one_part(core, "2027-05-26", "Prayer", people["Kofi Mensah"])
+    why = {}
+    picks = core.suggest_assignments(_chair_only(core), core.get_students(), set(), "2027-06-23",
+                                     reasons=why)
+    assert picks[0][0] == people["Nii Tetteh"]          # 1 part lately against Kofi's 2
+    assert "1 part in 2 months" in why[0]
+
+
+def test_no_parts_two_weeks_running(core, people):
+    """Any part the week before keeps someone off this week, if anyone else
+    can take it; the same holds for the weekend meeting of the same week."""
+    _one_part(core, "2027-02-03", "Bible Reading", people["Nii Tetteh"])
+    _one_part(core, "2027-02-10", "Bible Reading", people["Nii Tetteh"])
+    _one_part(core, "2027-02-24", "Prayer", people["Kofi Mensah"])
+    picks = core.suggest_assignments(_chair_only(core), core.get_students(), set(), "2027-03-03")
+    assert picks[0][0] == people["Nii Tetteh"]          # Kofi prayed last week
+
+
+def test_a_monthly_limit_is_kept(core, people):
+    _one_part(core, "2027-02-03", "Bible Reading", people["Nii Tetteh"])
+    _one_part(core, "2027-02-10", "Bible Reading", people["Nii Tetteh"])
+    _one_part(core, "2027-03-03", "Prayer", people["Kofi Mensah"])
+    slots = _chair_only(core)
+    picks = core.suggest_assignments(slots, core.get_students(), set(), "2027-03-24")
+    assert picks[0][0] == people["Kofi Mensah"]         # fewer parts lately
+
+    core.set_setting("monthly_limits", json.dumps({str(people["Kofi Mensah"]): 1}))
+    picks = core.suggest_assignments(slots, core.get_students(), set(), "2027-03-24")
+    assert picks[0][0] == people["Nii Tetteh"]          # Kofi already has his one in March
+
+    issues = core.assignment_issues(slots, {0: (people["Kofi Mensah"], None)}, core.get_students(),
+                                    "2027-03-24", core.MIDWEEK)
+    assert any("limit set for them is 1" in x["text"] for x in issues)

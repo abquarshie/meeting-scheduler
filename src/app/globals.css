@@ -200,6 +200,7 @@
   .slot { @apply grid min-w-0 content-start gap-1.5 rounded-[8px] bg-subtle/60 p-3; }
   .slot-title { @apply text-sm font-semibold; }
   .slot-issue { @apply text-[12.5px] font-medium leading-snug; }
+  .slot-why { @apply text-[12.5px] leading-snug text-muted; }
   .slot-issue.error { @apply text-bad; }
   .slot-issue.warning { @apply text-warn; }
   .section-head { @apply mt-1 mb-2 flex items-center gap-2 text-[13px] font-semibold text-muted; }

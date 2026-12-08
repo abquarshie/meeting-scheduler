@@ -55,6 +55,8 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
   const [data, setData] = useState<EditorData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [picks, setPicks] = useState<Pick[]>([]);
+  // why Suggest chose each person, shown under the slot while that person is still picked
+  const [why, setWhy] = useState<Record<number, { sid: number | null; text: string }>>({});
   const [meta, setMeta] = useState<Meta | null>(null);
   const [issues, setIssues] = useState<Issue[]>([]);
   const [categories, setCategories] = useState<Record<number, string>>({});
@@ -80,6 +82,7 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
       p = r.slots.map((s, i) => old.get(slotKey(s)) ?? r.picks[i]);
     }
     setData(r);
+    setWhy({});
     setPicks(p);
     setMeta((m) => (carry && m ? { ...r.meta, ...m } : r.meta));
     setIssues(r.issues);
@@ -233,9 +236,10 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
   const warnings = issues.filter((x) => x.level === "warning");
 
   const suggest = () => act(async () => {
-    const r = await py<{ picks: Record<string, [number | null, number | null]> }>("suggest", { date, type, slots, picks });
+    const r = await py<{ picks: Record<string, [number | null, number | null]>; reasons?: Record<string, string> }>("suggest", { date, type, slots, picks });
     if (!r.ok) return r;
     touched.current = true;
+    setWhy(Object.fromEntries(Object.entries(r.reasons ?? {}).map(([k, text]) => [Number(k), { sid: r.picks[k]?.[0] ?? null, text }])));
     setPicks((ps) => ps.map((p, i) => {
       const s = r.picks[String(i)];
       if (!s || p.sid !== null || (visitorOk(slots[i]) && p.isVisitor)) return p;
@@ -313,7 +317,9 @@ export function Editor({ date, type, mode, saved, types = MEETING_TYPES }: {
         ) : null}
       </span>
     ) : data.slotLabels[i];
-    const notes = (issuesAt.get(i) ?? []).map((x, k) => <div key={k} className={`slot-issue ${x.level}`}>⚠ {x.text}</div>);
+    const reason = why[i] && why[i].sid !== null && why[i].sid === p.sid
+      ? <div className="slot-why">Suggested: {why[i].text}</div> : null;
+    const notes = <>{reason}{(issuesAt.get(i) ?? []).map((x, k) => <div key={k} className={`slot-issue ${x.level}`}>⚠ {x.text}</div>)}</>;
     if (visitorOk(s)) {
       const visitorBox = (
         <label className="check">

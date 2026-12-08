@@ -1,11 +1,16 @@
 # -*- coding: utf-8 -*-
 """Who can take a part, rotation order and automatic suggestions."""
-from datetime import datetime
+from datetime import datetime, timedelta
 import re
 
 from constants import GROUP_TAGS, MIDWEEK, ROLES, SISTER_ROLES
 from db import (
     get_outgoing_on,
+    last_assist_dates,
+    monthly_limits,
+    nearby_assignments,
+    part_counts,
+    recent_pairs,
     get_suspended,
     get_unavailable,
     last_assignment_dates,
@@ -184,23 +189,73 @@ def held_close(before, after, pid, meeting_date, gap=None):
 
 
 
-def suggest_assignments(slots, students, away, meeting_date, skip=None):
-    """Fill each slot with the eligible person idlest for that role.
+FAIRNESS_DAYS = 61    # "fewest parts lately" looks back about two months
+
+
+def _weeks_ago(then, meeting_date):
+    then, when = as_date(then), as_date(meeting_date)
+    if not then or not when:
+        return ""
+    days = (when - then).days
+    if days < 14:
+        return f"{days} days ago"
+    weeks = days // 7
+    return f"{weeks} weeks ago" if weeks < 9 else f"{round(days / 30.4)} months ago"
+
+
+def suggest_assignments(slots, students, away, meeting_date, skip=None, reasons=None):
+    """Fill each slot with the fairest eligible person, and say why.
 
     Slots are filled most-constrained first: taken in page order, an early slot
     with many candidates can take the only person qualified for a later one and
     leave that part empty. skip holds slots that already have someone, whose
     people are reserved so a suggestion cannot double-book them.
 
-    Nobody takes the same part two meetings running — this week's chairman gets
-    something else next week, and the field-ministry parts count as one for that
-    purpose — unless nobody else qualifies, when filling beats leaving it empty.
+    Who is left after the hard rules (qualified, active, not away, not already
+    in this meeting) is narrowed by soft ones, dropped from the last when
+    nobody would be left, since filling beats leaving a part empty:
+      1. not over their own limit of parts a month (People page);
+      2. not the same part within the rest period, either side (the field-
+         ministry parts count as one for this);
+      3. no other part in the week before or after, whatever the part, which
+         also keeps a midweek and a weekend part out of the same week.
+    Of those, whoever has had the fewest parts in about two months goes first,
+    then whoever has waited longest for this part, then longest for any part.
+
+    reasons, if given, is filled with {slot: "why this person"}.
     """
     used = set()
     last_any = last_assignment_dates(meeting_date)
     student_before = last_student_part_dates(meeting_date)
     student_after = next_student_part_dates(meeting_date)
+    when = as_date(meeting_date)
+    counts = part_counts(when - timedelta(days=FAIRNESS_DAYS), when, meeting_date) if when else {}
+    near = nearby_assignments(meeting_date)
+    limits = monthly_limits()
+    this_month = {}
+    if limits and when:
+        first = when.replace(day=1)
+        last = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        this_month = part_counts(first, last, meeting_date)
+    assisted = last_assist_dates(meeting_date)
+    pairs = recent_pairs(meeting_date)
     picks = {}
+    why = reasons if reasons is not None else {}
+
+    def over_limit(p):
+        return p in limits and this_month.get(p, 0) >= limits[p]
+
+    def narrow(ids, rested):
+        """Apply the soft rules, loosening from the last; return (ids, note)."""
+        rules = [("over_limit", lambda p: not over_limit(p)),
+                 ("rest", rested),
+                 ("near", lambda p: p not in near)]
+        for keep in range(len(rules), -1, -1):
+            left = [p for p in ids if all(r(p) for _, r in rules[:keep])]
+            if left:
+                dropped = [n for n, _ in rules[keep:]]
+                return left, dropped
+        return ids, [n for n, _ in rules]
 
     # whoever is already chosen stays chosen, and is reserved so a suggestion
     # cannot hand them a second part in the same meeting
@@ -218,39 +273,52 @@ def suggest_assignments(slots, students, away, meeting_date, skip=None):
         key=lambda i: (bool(slots[i].get("allow_visitor")),
                        len(eligible_ids(slots[i]["role"], students, away))))
 
+    fam = dict(zip(students["id"], students["family"]))
+    tags = dict(zip(students["id"], students["group_list"]))
     for i in order:
         slot = slots[i]
         role_dates = last_role_dates(slot["role"], meeting_date)
         role_after = next_role_dates(slot["role"], meeting_date)
         ids = [p for p in eligible_ids(slot["role"], students, away)
                if p not in used]
-        if slot["student_part"]:
-            rested = [p for p in ids
-                      if not held_close(student_before, student_after, p, meeting_date)]
-            ids = rested or ids           # fall back rather than leave it empty
-        else:
-            rested = [p for p in ids
-                      if not held_close(role_dates, role_after, p, meeting_date)]
-            ids = rested or ids           # fall back rather than leave it empty
         if not ids:
             picks[i] = (None, None)
             continue
-        ids.sort(key=lambda p: (role_dates.get(p) or "", last_any.get(p) or ""))
+        if slot["student_part"]:
+            ids, dropped = narrow(ids, lambda p: not held_close(student_before, student_after, p, meeting_date))
+        else:
+            ids, dropped = narrow(ids, lambda p: not held_close(role_dates, role_after, p, meeting_date))
+        ids.sort(key=lambda p: (counts.get(p, 0), role_dates.get(p) or "", last_any.get(p) or ""))
         sid = ids[0]
         used.add(sid)
+        n = counts.get(sid, 0)
+        bits = [f"{n} part{'' if n == 1 else 's'} in 2 months"]
+        last = role_dates.get(sid)
+        bits.append(f"last had this part {_weeks_ago(last, meeting_date)}" if last else "hasn't had this part yet")
+        if "near" in dropped:
+            bits.append("everyone free has another part within a week")
+        if "rest" in dropped:
+            bits.append("nobody else qualified had a rest from it")
+        if "over_limit" in dropped:
+            bits.append("over their monthly limit, nobody else was free")
         aid = None
         if slot["needs_assistant"]:
-            fam = dict(zip(students["id"], students["family"]))
-            tags = dict(zip(students["id"], students["group_list"]))
             young = bool({"Child", "New student"} & set(tags.get(sid, [])))
             pool = [p for p in assistant_pool(students, sid, away) if p not in used]
-            # children and new students are paired with family first
-            pool.sort(key=lambda p: (not (young and same_family(fam, p, sid)),
-                                     last_any.get(p) or ""))
             if pool:
+                pool, _ = narrow(pool, lambda p: True)
+                # children and new students are paired with family first; then
+                # a partner they haven't worked with lately, who assisted longest ago
+                pool.sort(key=lambda p: (not (young and same_family(fam, p, sid)),
+                                         pairs.get(frozenset((p, sid)), 0),
+                                         assisted.get(p) or "",
+                                         counts.get(p, 0)))
                 aid = pool[0]
                 used.add(aid)
+                la = assisted.get(aid)
+                bits.append(f"assistant last assisted {_weeks_ago(la, meeting_date)}" if la else "assistant hasn't assisted yet")
         picks[i] = (sid, aid)
+        why[i] = "; ".join(bits)
     return picks
 
 
@@ -350,6 +418,19 @@ def assignment_issues(slots, picks, students, meeting_date, meeting_type,
             add("warning", [i], f"{names.get(sid, '?')} already has '{role}' "
                                 f"{relative_week(when, meeting_date)} "
                                 f"({when.day} {when:%b}) as well.")
+
+    # anyone past the most parts a month set for them on the People page
+    limits = monthly_limits()
+    when = as_date(meeting_date)
+    if limits and when:
+        first = when.replace(day=1)
+        last = (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+        month = part_counts(first, last, meeting_date)
+        for pid, where in usage.items():
+            if pid in limits and month.get(pid, 0) + len(set(where)) > limits[pid]:
+                add("warning", sorted(set(where)),
+                    f"{names.get(pid, '?')} would have {month.get(pid, 0) + len(set(where))} "
+                    f"parts in {when:%B}; the limit set for them is {limits[pid]}.")
 
     if other_meeting:
         other_type, other_people = other_meeting
