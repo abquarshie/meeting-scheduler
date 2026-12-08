@@ -5,6 +5,7 @@ import { SideNav, TabBar, Toolbar, type NavItem } from "@/components/Nav";
 import { requireUser, roleOf } from "@/lib/auth";
 import { LANGUAGES } from "@/lib/constants";
 import { prisma } from "@/lib/db";
+import { ThemeSwitch } from "@/components/ThemeSwitch";
 import { WhatsNew } from "@/components/WhatsNew";
 
 export const dynamic = "force-dynamic"; // always the latest schedules
@@ -59,6 +60,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       </aside>
       <div className="min-w-0">
         <Toolbar items={items}>
+          <ThemeSwitch />
           <span className="avatar size-7! text-[11px] md:hidden">{initials}</span>
           <form action={signOutAction} className="md:hidden">
             <button className="btn ghost small text-muted!" type="submit" aria-label="Sign out"><Icon name="logout" /></button>
