@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { requireFull } from "@/lib/auth";
 import Link from "next/link";
-import { MarkEventWeek } from "@/components/MarkEventWeek";
 import { Icon } from "@/components/icons";
 import { Note, PageHead, Pill } from "@/components/ui";
 import { EVENT_TEXT, MAIN_HALL, MIDWEEK, WEEKEND } from "@/lib/constants";
@@ -129,10 +128,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
           <div className="card grid gap-3">
             <h2 className="section-title mb-0">Workbook weeks without a schedule</h2>
             <CreateWeeks weeks={toCreate} auxDefault={setting(settings, "use_aux", "1") === "1"} />
-            <details className="rounded-xl border border-line px-3 py-2">
-              <summary className="cursor-pointer text-sm font-semibold">Is one of these an assembly or convention week?</summary>
-              <div className="mt-3"><MarkEventWeek defaultDay={toCreate[0].date} /></div>
-            </details>
+            <div className="caption mt-0">Is one of these an assembly or convention week? Mark it under <Link href="/admin">Settings → Assemblies &amp; conventions</Link>.</div>
           </div>
         ) : null}
 

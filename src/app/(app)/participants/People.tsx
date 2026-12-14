@@ -8,7 +8,7 @@ import { Icon } from "@/components/icons";
 import { Confirm } from "@/components/Sheet";
 import { Note } from "@/components/ui";
 import { useAct } from "@/components/useAct";
-import { CATEGORIES, GROUPS, PRIVILEGES } from "@/lib/constants";
+import { APPOINTMENTS, CATEGORIES, GROUPS, PRIVILEGES } from "@/lib/constants";
 import type { Person } from "@/lib/data";
 import { addDays, awaySummary, fmtDate, today } from "@/lib/dates";
 
@@ -35,6 +35,12 @@ function PersonForm({ initial, families, submit, button, withActive }: {
           <select className="input" value={p.gender} onChange={(e) => setP({ ...p, gender: e.target.value })}>
             {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
           </select>
+          {p.gender === "Brother" ? (
+            <select className="input mt-2" aria-label="Appointed as" value={p.appointment ?? ""} onChange={(e) => setP({ ...p, appointment: e.target.value })}>
+              <option value="">Not appointed</option>
+              {APPOINTMENTS.map((a) => <option key={a}>{a}</option>)}
+            </select>
+          ) : null}
         </label>
         <div className="field"><span>Group</span>
           <div className="flex flex-wrap gap-3 pt-2">
@@ -145,7 +151,7 @@ function Edit({ people, families, id, used, away, limits, apart, pick, busy, act
       </div>
       <div className="card">
         <PersonForm key={p.id} families={families} button="Save changes" withActive
-          initial={{ name: p.name, gender: p.gender || "Brother", privileges: p.privileges, groups: p.groups, family: p.family, active: p.active }}
+          initial={{ name: p.name, gender: p.gender || "Brother", privileges: p.privileges, groups: p.groups, family: p.family, active: p.active, appointment: p.appointment }}
           submit={(x) => act(() => updatePerson(p.id, x), refresh)} />
       </div>
 
@@ -262,7 +268,7 @@ function List({ people, last }: { people: Person[]; last: Record<number, string>
           {list.map((p) => (
             <tr key={p.id}>
               <td className="whitespace-nowrap"><a href={`/participants?tab=edit&id=${p.id}`}>{p.name}</a></td>
-              <td>{p.gender}</td><td>{p.groups.join(", ") || "Adult"}</td>{family ? <td>{p.family ?? ""}</td> : null}
+              <td>{p.gender}</td><td>{[p.appointment, ...p.groups].filter(Boolean).join(", ") || "Adult"}</td>{family ? <td>{p.family ?? ""}</td> : null}
               <td className="text-xs">{p.privileges.join(", ")}</td><td className="whitespace-nowrap">{last[p.id] ? fmtDate(last[p.id]) : ""}</td>
               <td className="whitespace-nowrap">{status(p)}</td>
             </tr>

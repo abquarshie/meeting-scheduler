@@ -1,7 +1,7 @@
 "use server";
 import { attemptFull, gaOn, logChange, needId, ok, Refusal, setSetting, strings } from "@/lib/action";
 import { requireFull } from "@/lib/auth";
-import { CATEGORIES, GROUPS, PRIVILEGES } from "@/lib/constants";
+import { APPOINTMENTS, CATEGORIES, GROUPS, PRIVILEGES } from "@/lib/constants";
 import { addDays, isISODate, today } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { gaSubstitutes, nfc } from "@/lib/text";
@@ -10,6 +10,7 @@ import { gaSubstitutes, nfc } from "@/lib/text";
 
 export type PersonInput = {
   name: string; gender: string; privileges: string[]; groups: string[]; family: string | null; active?: boolean;
+  appointment?: string;
 };
 
 async function clean(input: PersonInput) {
@@ -18,7 +19,10 @@ async function clean(input: PersonInput) {
   if (!name) throw new Refusal("Enter a name.");
   if (!(CATEGORIES as readonly string[]).includes(input.gender)) throw new Refusal("Choose a category.");
   const privileges = PRIVILEGES.filter((p) => strings(input.privileges).includes(p));
-  const groups = GROUPS.filter((g) => strings(input.groups).includes(g));
+  const groups: string[] = GROUPS.filter((g) => strings(input.groups).includes(g));
+  // only a brother can be appointed; a sister's appointment is dropped
+  const appointed = input.gender === "Brother" ? APPOINTMENTS.find((a) => a === input.appointment) : undefined;
+  if (appointed) groups.push(appointed);
   const family = input.family ? gaSubstitutes(nfc(input.family), ga) || null : null;
   return { name, gender: input.gender, privileges: privileges.join(", "), groups: groups.join(", "), family };
 }

@@ -138,6 +138,7 @@
   .who-list .part { @apply truncate text-muted; }
   .who-list .who { @apply flex min-w-0 items-center gap-1.5 justify-self-end font-medium; }
   .who-list .who { @apply truncate; }
+  .table .group-row th { @apply bg-subtle pt-4 text-left text-[13px] font-semibold text-ink; }
   .pill { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 align-middle text-[11px] font-semibold leading-snug whitespace-nowrap; }
   .pill.ok { @apply bg-ok-soft text-ok; }
   .pill.bad { @apply bg-bad-soft text-bad; }

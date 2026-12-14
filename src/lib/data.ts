@@ -1,5 +1,5 @@
 import "server-only";
-import { EVENT_KINDS, EVENT_TEXT, GROUPS, MIDWEEK, PRIVILEGES, SAME_ROLE_GAP_DAYS, WEEKDAYS } from "./constants";
+import { APPOINTMENTS, EVENT_KINDS, EVENT_TEXT, GROUPS, MIDWEEK, PRIVILEGES, SAME_ROLE_GAP_DAYS, WEEKDAYS } from "./constants";
 import { addDays, fmtDate, today, weekStart } from "./dates";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
@@ -9,6 +9,8 @@ import { nfc } from "./text";
 
 export type Person = {
   id: number; name: string; gender: string; privileges: string[]; groups: string[]; family: string | null;
+  /** "Elder", "Ministerial servant" or "" */
+  appointment: string;
   active: boolean; suspended: boolean; suspendedUntil: string | null;
 };
 
@@ -27,10 +29,19 @@ export async function getPeople(): Promise<Person[]> {
     .map((r) => ({
       id: r.id, name: r.name, gender: r.gender ?? "", privileges: parsePrivileges(r.privileges),
       groups: (r.groups ?? "").split(",").map((g) => g.trim()).filter((g) => (GROUPS as readonly string[]).includes(g)),
+      appointment: (r.gender === "Brother" && APPOINTMENTS.find((a) => (r.groups ?? "").split(",").map((g) => g.trim()).includes(a))) || "",
       family: nfc(r.family) || null, active: r.active === 1, suspended: Boolean(r.suspended),
       suspendedUntil: r.suspended_until || null,
     }))
     .sort((a, b) => a.name.toLowerCase().localeCompare(b.name.toLowerCase()));
+}
+
+/** Which of the four groups the Summary counts someone in. */
+export const KINDS = ["Elders", "Ministerial servants", "Brothers", "Sisters"] as const;
+export function kindOf(p: Pick<Person, "gender" | "appointment">): (typeof KINDS)[number] {
+  if (p.appointment === "Elder") return "Elders";
+  if (p.appointment === "Ministerial servant") return "Ministerial servants";
+  return p.gender === "Sister" ? "Sisters" : "Brothers";
 }
 
 /** Suspended with no end date, or the end date hasn't passed yet (db.is_suspended). */

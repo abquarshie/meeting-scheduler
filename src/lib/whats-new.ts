@@ -5,6 +5,15 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 9, date: "2026-12-14", title: "Print and Send, and parts by elders, servants, brothers and sisters",
+    items: [
+      "Print and Send are separate items in the menu again. Print has the slips, sheets, S-140 and CSV. Send has the WhatsApp reminders, calendar links and the weekly card.",
+      "Summary opens on one month and groups everyone into elders, ministerial servants, brothers and sisters, with how many parts each person and each group has.",
+      "On People, a brother can be marked as an elder or a ministerial servant.",
+      "Removed repeats: the meeting table on Print (Month shows it), the one-person month card (Send's reminders cover a month), and marking assemblies from the Month page (it's in Settings).",
+    ],
+  },
+  {
     id: 8, date: "2026-12-14", title: "Fairer parts, fewer pages, names at a glance",
     items: [
       "Suggest now weighs parts: a talk or leading counts 3, a reading or student part 2, a prayer or assisting 1. Whoever has done the least in two months goes first.",
