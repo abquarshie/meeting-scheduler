@@ -12,12 +12,15 @@ import psycopg
 import streamlit as st
 
 from constants import (
+    ASSIST_POINTS,
     EVENT_KINDS,
     EVENT_NAMES,
     GROUPS,
     MAIN_HALL,
     NO_FAMILY,
+    PART_POINTS,
     REMOVED_ROLES,
+    ROTATING_STUDENT_ROLES,
     SAME_ROLE_GAP_DAYS,
     STUDENT_ROLES,
     TRANSLATIONS,
@@ -1167,6 +1170,48 @@ def next_assignment_details(meeting_date):
         _, _, role, part_name, assisted = row
         what = (role or part_name or "").strip()
         out[pid] = (when, f"assisting, {what}" if assisted else what)
+    return out
+
+
+def part_points(start, end, exclude_date=None):
+    """person -> how much work they had between start and end (inclusive),
+    weighed by part (constants.PART_POINTS), exclude_date left out."""
+    start, end, skip = str(start), str(end), _key(exclude_date)
+    out = {}
+    for pid, when, role, _, assisted in _assignment_rows(schema()):
+        if start <= when <= end and when != skip:
+            pts = ASSIST_POINTS if assisted else PART_POINTS.get(role, 2)
+            out[pid] = out.get(pid, 0) + pts
+    return out
+
+
+def last_student_roles(meeting_date):
+    """person -> the kind of field-ministry part they last gave (not assisted)
+    before this meeting, for taking turns through the kinds."""
+    cutoff = _key(meeting_date)
+    best = {}
+    for pid, when, role, _, assisted in _assignment_rows(schema()):
+        if not assisted and role in ROTATING_STUDENT_ROLES and (not cutoff or when < cutoff):
+            if when > best.get(pid, ("", None))[0]:
+                best[pid] = (when, role)
+    return {p: r for p, (_, r) in best.items()}
+
+
+def never_pairs():
+    """{frozenset({a, b})} of people who should not be put together on a part
+    (People page)."""
+    try:
+        raw = json.loads(get_setting("never_pairs", "") or "[]")
+    except ValueError:
+        return set()
+    out = set()
+    for pair in raw if isinstance(raw, list) else []:
+        try:
+            a, b = (int(x) for x in pair)
+        except (TypeError, ValueError):
+            continue
+        if a != b:
+            out.add(frozenset((a, b)))
     return out
 
 

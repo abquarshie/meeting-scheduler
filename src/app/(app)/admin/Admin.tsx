@@ -105,6 +105,7 @@ export function Backup() {
   );
 }
 
+/** The congregation's own details: the few settings most people ever change. */
 export function Settings({ congregation, useAux, gaConvert, midweek, weekend, gap, events }: {
   congregation: string; useAux: boolean; gaConvert: boolean; midweek: string; weekend: string; gap: number;
   events: { id: number; text: string }[];
@@ -115,21 +116,17 @@ export function Settings({ congregation, useAux, gaConvert, midweek, weekend, ga
   const [rest, setRest] = useState(gap);
   return (
     <>
-      <form className="card form" onSubmit={(e) => { e.preventDefault(); act(() => savePrinting(p)); }}>
-        <h2 className="section-title mb-0">Printing</h2>
+      <form className="card form" onSubmit={(e) => {
+        e.preventDefault();
+        act(async () => {
+          const r = await savePrinting(p);
+          return r.ok ? saveMeetingDays(days.midweek, days.weekend) : r;
+        });
+      }}>
         <label className="field"><span>Congregation name</span>
           <input className="input" value={p.congregation} onChange={(e) => setP({ ...p, congregation: e.target.value })} />
-          <span className="msg hint">Printed at the top of every schedule sheet. The slip and schedule language is chosen in the sidebar.</span>
+          <span className="msg hint">Printed at the top of every schedule sheet.</span>
         </label>
-        <label className="check"><input type="checkbox" checked={p.useAux} onChange={(e) => setP({ ...p, useAux: e.target.checked })} />
-          Auxiliary classroom in use (the default for new midweek schedules; any week can still differ)</label>
-        <label className="check"><input type="checkbox" checked={p.gaConvert} onChange={(e) => setP({ ...p, gaConvert: e.target.checked })} />
-          Convert 3 ) N to ɛ ɔ ŋ when saving names (turn off if a name genuinely contains 3, ) or a capital N)</label>
-        <button className="btn w-fit" disabled={busy}>Save printing settings</button>
-      </form>
-      <form className="card form" onSubmit={(e) => { e.preventDefault(); act(() => saveMeetingDays(days.midweek, days.weekend)); }}>
-        <h2 className="section-title mb-0">Meeting days</h2>
-        <div className="caption mt-0">Used to place workbook weeks on the right day in the month view.</div>
         <div className="row2">
           <label className="field"><span>Midweek meeting day</span>
             <select className="input" value={days.midweek} onChange={(e) => setDays({ ...days, midweek: e.target.value })}>{WEEKDAYS.map((d) => <option key={d}>{d}</option>)}</select>
@@ -138,27 +135,40 @@ export function Settings({ congregation, useAux, gaConvert, midweek, weekend, ga
             <select className="input" value={days.weekend} onChange={(e) => setDays({ ...days, weekend: e.target.value })}>{WEEKDAYS.map((d) => <option key={d}>{d}</option>)}</select>
           </label>
         </div>
-        <button className="btn w-fit" disabled={busy}>Save meeting days</button>
+        <label className="check"><input type="checkbox" checked={p.useAux} onChange={(e) => setP({ ...p, useAux: e.target.checked })} />
+          Auxiliary classroom in use (any week can still differ)</label>
+        <button className="btn primary w-fit" disabled={busy}>Save</button>
       </form>
-      <form className="card form" onSubmit={(e) => { e.preventDefault(); act(() => saveRotation(rest)); }}>
-        <h2 className="section-title mb-0">Rotation</h2>
-        <label className="field max-w-sm"><span>Days before someone may take the same part again</span>
-          <input type="number" className="input" min={1} max={90} value={rest} onChange={(e) => setRest(Number(e.target.value))} />
-        </label>
-        <div className="caption mt-0">Suggest and the red &quot;too soon&quot; marker use this many days since someone&apos;s last turn at a part. The rest of the colour-coding doesn&apos;t change; this only moves where the red/green line falls.</div>
-        <button className="btn w-fit" disabled={busy}>Save rotation setting</button>
-      </form>
-      <div className="card grid gap-3">
-        <h2 className="section-title mb-0">Assemblies &amp; conventions</h2>
-        <div className="caption mt-0">A week with a circuit assembly or a convention has no regular midweek or weekend meeting. Marked here, it shows its own label everywhere that week appears, and is never offered as a schedule to create.</div>
-        {events.length ? events.map((e) => (
-          <div key={e.id} className="flex items-center gap-3 text-sm">
-            <span className="flex-1">{e.text}</span>
-            <button type="button" className="btn small" disabled={busy} onClick={() => act(() => removeEventWeek(e.id))}>Remove</button>
-          </div>
-        )) : <div className="empty">None marked.</div>}
-        <MarkEventWeek />
-      </div>
+      <details className="card" open={events.length > 0}>
+        <summary>Assemblies &amp; conventions{events.length ? ` (${events.length})` : ""}</summary>
+        <div className="grid gap-3">
+          <div className="caption mt-0">A week with a circuit assembly or a convention has no regular meetings. Marked here, it shows its own label wherever that week appears.</div>
+          {events.map((e) => (
+            <div key={e.id} className="flex items-center gap-3 text-sm">
+              <span className="flex-1">{e.text}</span>
+              <button type="button" className="btn small" disabled={busy} onClick={() => act(() => removeEventWeek(e.id))}>Remove</button>
+            </div>
+          ))}
+          <MarkEventWeek />
+        </div>
+      </details>
+      <details className="card">
+        <summary>Rarely needed</summary>
+        <div className="grid gap-5">
+          <form className="form" onSubmit={(e) => { e.preventDefault(); act(() => saveRotation(rest)); }}>
+            <label className="field max-w-sm"><span>Days before someone may take the same part again</span>
+              <input type="number" className="input" min={1} max={90} value={rest} onChange={(e) => setRest(Number(e.target.value))} />
+            </label>
+            <div className="caption mt-0">Suggest and the &quot;too soon&quot; marker use this.</div>
+            <button className="btn w-fit" disabled={busy}>Save</button>
+          </form>
+          <form className="form" onSubmit={(e) => { e.preventDefault(); act(() => savePrinting(p)); }}>
+            <label className="check"><input type="checkbox" checked={p.gaConvert} onChange={(e) => setP({ ...p, gaConvert: e.target.checked })} />
+              Convert 3 ) N to ɛ ɔ ŋ when saving names (turn off if a name genuinely contains 3, ) or a capital N)</label>
+            <button className="btn w-fit" disabled={busy}>Save</button>
+          </form>
+        </div>
+      </details>
     </>
   );
 }

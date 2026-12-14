@@ -964,11 +964,11 @@ def test_fewest_parts_lately_goes_first(core, people):
     other parts was still 'next' for the chair."""
     _one_part(core, "2027-06-02", "Chairman", people["Nii Tetteh"])
     _one_part(core, "2027-05-12", "Prayer", people["Kofi Mensah"])
-    _one_part(core, "2027-05-26", "Prayer", people["Kofi Mensah"])
+    _one_part(core, "2027-05-26", "Treasures Talk", people["Kofi Mensah"])
     why = {}
     picks = core.suggest_assignments(_chair_only(core), core.get_students(), set(), "2027-06-23",
                                      reasons=why)
-    assert picks[0][0] == people["Nii Tetteh"]          # 1 part lately against Kofi's 2
+    assert picks[0][0] == people["Nii Tetteh"]          # 1 part (3 points) lately against Kofi's 2 (4 points)
     assert "1 part in 2 months" in why[0]
 
 
@@ -997,3 +997,82 @@ def test_a_monthly_limit_is_kept(core, people):
     issues = core.assignment_issues(slots, {0: (people["Kofi Mensah"], None)}, core.get_students(),
                                     "2027-03-24", core.MIDWEEK)
     assert any("limit set for them is 1" in x["text"] for x in issues)
+
+
+def _only(core, role):
+    slots = core.build_midweek_slots(core.default_midweek_parts())
+    return [next(s for s in slots if s["role"] == role)]
+
+
+def _ids(core):
+    df = core.get_students()
+    return dict(zip(df["name"], df["id"]))
+
+
+def test_parts_are_weighed(core):
+    """Two prayers are less work than one talk, so the one who prayed twice
+    is not treated as the busier of the two."""
+    for name in ("Ato", "Kwesi"):
+        core.add_student(name, "Brother", ["Chairman", "Prayer", "Treasures Talk"])
+    ids = _ids(core)
+    _one_part(core, "2027-05-05", "Prayer", ids["Ato"])
+    _one_part(core, "2027-05-19", "Prayer", ids["Ato"])
+    _one_part(core, "2027-05-12", "Treasures Talk", ids["Kwesi"])
+    why = {}
+    picks = core.suggest_assignments(_only(core, "Chairman"), core.get_students(), set(), "2027-06-16",
+                                     reasons=why)
+    assert picks[0][0] == ids["Ato"]          # 2 points against 3
+    assert "(2 points)" in why[0]
+
+
+def _rotation_history(core, child=False):
+    core.add_student("Abena", "Sister", ["Initial Presentation", "Making Disciples"],
+                     groups=["Child"] if child else [])
+    core.add_student("Akos", "Sister", ["Initial Presentation", "Making Disciples"])
+    ids = _ids(core)
+    _one_part(core, "2026-01-07", "Making Disciples", ids["Abena"])
+    _one_part(core, "2026-02-04", "Making Disciples", ids["Akos"])
+    _one_part(core, "2026-03-04", "Initial Presentation", ids["Akos"])
+    return ids
+
+
+def test_students_take_turns_through_the_kinds_of_part(core):
+    ids = _rotation_history(core)
+    picks = core.suggest_assignments(_only(core, "Making Disciples"), core.get_students(), set(), "2026-09-02")
+    assert picks[0][0] == ids["Akos"]         # Abena's last part was this kind
+
+
+def test_children_are_left_out_of_taking_turns(core):
+    ids = _rotation_history(core, child=True)
+    picks = core.suggest_assignments(_only(core, "Making Disciples"), core.get_students(), set(), "2026-09-02")
+    assert picks[0][0] == ids["Abena"]        # waited longest; the kind doesn't matter for a child
+
+
+def test_new_students_get_easier_parts_first(core):
+    core.add_student("Adwoa", "Sister", ["Initial Presentation", "Explaining Beliefs"], groups=["New student"])
+    core.add_student("Afia", "Sister", ["Initial Presentation", "Explaining Beliefs"])
+    ids = _ids(core)
+    _one_part(core, "2026-03-04", "Explaining Beliefs", ids["Afia"])
+    picks = core.suggest_assignments(_only(core, "Explaining Beliefs"), core.get_students(), set(), "2026-09-02")
+    assert picks[0][0] == ids["Afia"]
+    # with nobody else free, the new student still gets it
+    picks = core.suggest_assignments(_only(core, "Explaining Beliefs"), core.get_students(), {ids["Afia"]},
+                                     "2026-09-02")
+    assert picks[0][0] == ids["Adwoa"]
+
+
+def test_people_set_apart_are_not_paired(core):
+    for name in ("Yaa", "Esi", "Ama"):
+        core.add_student(name, "Sister", ["Initial Presentation"])
+    ids = _ids(core)
+    slots = _only(core, "Initial Presentation")
+    skip = {}
+    first = core.suggest_assignments(slots, core.get_students(), set(), "2026-09-02")[0]
+    student, partner = first
+    core.set_setting("never_pairs", json.dumps([[student, partner]]))
+    again = core.suggest_assignments(slots, core.get_students(), set(), "2026-09-02", skip=skip)[0]
+    assert again[0] == student and again[1] not in (partner, None)
+    issues = core.assignment_issues(slots, {0: (student, partner)}, core.get_students(), "2026-09-02",
+                                    core.MIDWEEK)
+    assert any("not to be paired" in x["text"] for x in issues)
+    assert set(ids.values()) >= {student, again[1]}

@@ -11,6 +11,8 @@
   --hero-a: #0a5fd1; --hero-b: #3d9bff;
   --ok: #1f8a3b; --ok-soft: rgb(52 199 89 / .14); --bad: #d70015; --bad-soft: rgb(255 59 48 / .1); --warn: #b25000; --warn-soft: rgb(255 149 0 / .14);
   --sidebar: rgb(232 232 237 / .72); --chrome: rgb(246 246 248 / .8); --select: rgb(0 0 0 / .07);
+  /* monogram tints: the iOS system colours, in their darker accessible shades so initials stay readable */
+  --t0: #0040dd; --t1: #3634a3; --t2: #8944ab; --t3: #d30f45; --t4: #c93400; --t5: #248a3d; --t6: #0071a4; --t7: #7f6545; --t8: #5e5ce6;
   color-scheme: light;
 }
 /* dark: by the system setting, unless the switch in the toolbar chose one (data-theme on <html>) */
@@ -22,6 +24,7 @@
     --hero-a: #0050b3; --hero-b: #1f7ff0;
     --ok: #32d74b; --ok-soft: rgb(50 215 75 / .15); --bad: #ff453a; --bad-soft: rgb(255 69 58 / .15); --warn: #ffb340; --warn-soft: rgb(255 159 10 / .15);
     --sidebar: rgb(40 40 42 / .72); --chrome: rgb(36 36 38 / .8); --select: rgb(255 255 255 / .1);
+    --t0: #409cff; --t1: #7d7aff; --t2: #da8fff; --t3: #ff6482; --t4: #ffb340; --t5: #30db5b; --t6: #5ac8f5; --t7: #b59469; --t8: #a5a3ff;
     color-scheme: dark;
   }
 }
@@ -32,6 +35,7 @@
   --hero-a: #0050b3; --hero-b: #1f7ff0;
   --ok: #32d74b; --ok-soft: rgb(50 215 75 / .15); --bad: #ff453a; --bad-soft: rgb(255 69 58 / .15); --warn: #ffb340; --warn-soft: rgb(255 159 10 / .15);
   --sidebar: rgb(40 40 42 / .72); --chrome: rgb(36 36 38 / .8); --select: rgb(255 255 255 / .1);
+  --t0: #409cff; --t1: #7d7aff; --t2: #da8fff; --t3: #ff6482; --t4: #ffb340; --t5: #30db5b; --t6: #5ac8f5; --t7: #b59469; --t8: #a5a3ff;
   color-scheme: dark;
 }
 
@@ -128,6 +132,27 @@
   .avatar { @apply grid size-8 flex-none place-items-center rounded-full text-[12px] font-semibold text-white; background: linear-gradient(180deg, #a1a1a6, #7c7c80); }
 
   /* ---- pills and messages ---- */
+  /* monograms (components/Avatar.tsx): initials on a soft tint, like iOS Contacts */
+  .avatar { @apply inline-grid size-6 shrink-0 place-items-center rounded-full text-[10px] font-semibold tracking-wide select-none;
+    color: var(--tint); background: color-mix(in srgb, var(--tint) 15%, transparent); box-shadow: inset 0 0 0 .5px color-mix(in srgb, var(--tint) 25%, transparent); }
+  .avatar.lg { @apply size-9 text-[13px]; }
+  .avatar.t0 { --tint: var(--t0); } .avatar.t1 { --tint: var(--t1); } .avatar.t2 { --tint: var(--t2); }
+  .avatar.t3 { --tint: var(--t3); } .avatar.t4 { --tint: var(--t4); } .avatar.t5 { --tint: var(--t5); }
+  .avatar.t6 { --tint: var(--t6); } .avatar.t7 { --tint: var(--t7); } .avatar.t8 { --tint: var(--t8); }
+  .avatar.empty { --tint: var(--faint); background: transparent; box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--faint) 45%, transparent); }
+  .picker { @apply relative; }
+  .picker > .avatar { @apply pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2; }
+  .picker > select { @apply pl-11; }
+  .chip { @apply inline-flex items-center gap-1.5 rounded-full bg-[var(--select)] py-1 pr-1.5 pl-3 text-sm; }
+  .chip button { @apply grid size-5 place-items-center rounded-full text-muted hover:bg-[var(--select)] hover:text-ink; }
+  /* the Month page: one card per week, each part with the person's monogram */
+  .week-card { @apply grid content-start gap-3; }
+  .week-meeting { @apply grid gap-1.5 border-t border-line pt-3 first-of-type:border-t-0 first-of-type:pt-0; }
+  .who-list { @apply m-0 grid list-none gap-1 p-0 text-sm; }
+  .who-list li { @apply grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-md py-0.5; }
+  .who-list .part { @apply truncate text-muted; }
+  .who-list .who { @apply flex min-w-0 items-center gap-1.5 justify-self-end font-medium; }
+  .who-list .who span:last-child { @apply truncate; }
   .pill { @apply inline-flex items-center gap-1 rounded-full px-2 py-0.5 align-middle text-[11px] font-semibold leading-snug whitespace-nowrap; }
   .pill.ok { @apply bg-ok-soft text-ok; }
   .pill.bad { @apply bg-bad-soft text-bad; }

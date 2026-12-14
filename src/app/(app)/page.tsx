@@ -33,8 +33,8 @@ export default async function Home() {
     if (!people.length) gaps.push(["participants", "/participants"]);
     if (!setting(settings, "congregation")) gaps.push(["congregation name", "/admin?tab=settings"]);
     if (!workbook.weeks.length) gaps.push(["workbook", "/workbook"]);
-    if (!LANGUAGES.some((l) => templates.has(`s89_${l}`))) gaps.push(["blank S-89", "/admin"]);
-    if (!LANGUAGES.some((l) => templates.has(`s140_${l}`))) gaps.push(["S-140 template", "/admin"]);
+    if (!LANGUAGES.some((l) => templates.has(`s89_${l}`))) gaps.push(["blank S-89", "/admin?tab=data"]);
+    if (!LANGUAGES.some((l) => templates.has(`s140_${l}`))) gaps.push(["S-140 template", "/admin?tab=data"]);
   }
 
   const upcoming = savedMeetings(rows).filter((m) => m.date >= now && (!weekend || m.type === WEEKEND)).sort((a, b) => a.date.localeCompare(b.date) || a.type.localeCompare(b.type));
@@ -50,12 +50,12 @@ export default async function Home() {
   const attention: { text: string; href: string; tone: "warn" | "bad" | "accent"; icon: "warning" | "calendar" | "shield" | "add" | "clock" }[] = [];
   if (next && gap) attention.push({ text: `${gap.label} (${longDate(gap.meeting)}) has no schedule yet`, href: createHref(gap.meeting), tone: "warn", icon: "calendar" });
   if (!weekend && anySaved && (backupDays === null || backupDays >= BACKUP_REMINDER_DAYS)) {
-    attention.push({ text: backupDays === null ? "No backup downloaded yet. The database is the only copy of your schedules." : `Last backup was ${backupDays} days ago`, href: "/admin", tone: "bad", icon: "shield" });
+    attention.push({ text: backupDays === null ? "No backup downloaded yet. The database is the only copy of your schedules." : `Last backup was ${backupDays} days ago`, href: "/admin?tab=data", tone: "bad", icon: "shield" });
   }
   // the people with a part in the next seven days, for the WhatsApp reminders
   const remindRows = rows.filter((r) => r.meeting_date >= now && r.meeting_date <= addDays(now, 6) && (!weekend || r.meeting_type === WEEKEND));
   const toRemind = remindersFrom(remindRows).length;
-  if (toRemind) attention.push({ text: `Remind the ${toRemind} ${toRemind === 1 ? "person" : "people"} with a part in the next 7 days`, href: "/reminders", tone: "accent", icon: "clock" });
+  if (toRemind) attention.push({ text: `Remind the ${toRemind} ${toRemind === 1 ? "person" : "people"} with a part in the next 7 days`, href: "/print?tab=remind", tone: "accent", icon: "clock" });
   // the setup still to do, as one row rather than one per step
   if (gaps.length) {
     attention.push({ text: `${gaps.length} setup ${gaps.length === 1 ? "step" : "steps"} left: ${gaps.map(([w]) => w).join(", ")}`, href: gaps[0][1], tone: "accent", icon: "add" });

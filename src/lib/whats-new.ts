@@ -5,6 +5,17 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 8, date: "2026-12-14", title: "Fairer parts, fewer pages, names at a glance",
+    items: [
+      "Suggest now weighs parts: a talk or leading counts 3, a reading or student part 2, a prayer or assisting 1. Whoever has done the least in two months goes first.",
+      "Students take turns through Initial Presentation, Making Disciples, Explaining Beliefs and Talk, so nobody gets the same kind every time. Children are left out of this.",
+      "New students get the easier parts first. On People, \"Don't pair with\" keeps two people from being put together.",
+      "Print and Reminders are one Send & print page: pick a week or month, then Remind, Print or Share.",
+      "Settings opens on your congregation's details, with rarely needed options folded away.",
+      "The Month page shows each week as a card with everyone's parts, and each person has a coloured monogram here, on People and in the pickers.",
+    ],
+  },
+  {
     id: 7, date: "2026-12-08", title: "Simpler Home and Edit a week",
     items: [
       "Home shows the next meeting in a smaller card, then one short list: what needs doing and the next few meetings.",

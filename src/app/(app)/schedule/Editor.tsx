@@ -1,6 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { py } from "@/components/py";
 import { Confirm } from "@/components/Sheet";
@@ -200,7 +201,7 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
           <h2 className="mt-0 text-lg font-bold">{data.event}</h2>
           <div className="text-sm text-muted">In Ga: {data.eventGa}</div>
           <p>This week is marked as an assembly or convention week, so there is no midweek or weekend meeting to schedule.</p>
-          <div className="caption">To schedule it after all, remove the mark under Settings → Preferences → Assemblies &amp; conventions.
+          <div className="caption">To schedule it after all, remove the mark under Settings → Assemblies &amp; conventions.
             A meeting cleared when the week was marked can then be brought back with Undo on this page.</div>
         </div>
       </>
@@ -377,11 +378,14 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
             ))}
           </div>
         ) : null}
-        <select className="input" aria-label={s.title || data!.slotLabels[i]} value={p.sid ?? ""}
-          onChange={(e) => setPick(i, { sid: e.target.value ? Number(e.target.value) : null })}>
-          <option value="">— Unassigned —</option>
-          {ids.map((id) => <option key={id} value={id}>{opt.labels[id] ?? people[id]?.name}</option>)}
-        </select>
+        <div className="picker">
+          <Mono name={p.sid !== null ? people[p.sid]?.name : undefined} />
+          <select className="input" aria-label={s.title || data!.slotLabels[i]} value={p.sid ?? ""}
+            onChange={(e) => setPick(i, { sid: e.target.value ? Number(e.target.value) : null })}>
+            <option value="">— Unassigned —</option>
+            {ids.map((id) => <option key={id} value={id}>{opt.labels[id] ?? people[id]?.name}</option>)}
+          </select>
+        </div>
         {gone ? <div className="msg hint">{people[p.sid!]?.name ?? "This person"} is no longer available. Choose someone else.</div> : null}
       </div>
     );
@@ -396,11 +400,14 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
         {main}
         <div className="grid gap-1.5 self-end">
           <span className="slot-title sm:hidden">Assistant</span>
-          <select className="input" aria-label={`Assistant for ${s.title || data!.slotLabels[i]}`} value={p.aid ?? ""}
-            onChange={(e) => setPick(i, { aid: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">— Unassigned —</option>
-            {pool.map((id) => <option key={id} value={id}>{data!.assistantLabels[id] ?? people[id]?.name}</option>)}
-          </select>
+          <div className="picker">
+            <Mono name={p.aid !== null ? people[p.aid]?.name : undefined} />
+            <select className="input" aria-label={`Assistant for ${s.title || data!.slotLabels[i]}`} value={p.aid ?? ""}
+              onChange={(e) => setPick(i, { aid: e.target.value ? Number(e.target.value) : null })}>
+              <option value="">— Unassigned —</option>
+              {pool.map((id) => <option key={id} value={id}>{data!.assistantLabels[id] ?? people[id]?.name}</option>)}
+            </select>
+          </div>
         </div>
       </div>
     );
@@ -579,4 +586,9 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
           : `The ${type.toLowerCase()} on ${fmtDate(date)} and everyone assigned to it will be removed. Undo on this page can bring it back.`} />
     </>
   );
+}
+
+/** The chosen person's monogram inside a picker, or an empty dashed ring while nobody is chosen. */
+function Mono({ name }: { name?: string }) {
+  return name ? <Avatar name={name} /> : <span className="avatar empty" aria-hidden="true" />;
 }

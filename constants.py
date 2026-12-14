@@ -58,6 +58,22 @@ STUDENT_ROLES = {
     "Student Talk",
 }
 ASSISTANT_ROLES = {"Initial Presentation", "Making Disciples", "Explaining Beliefs"}
+# How much each part weighs when Suggest weighs up who has done most lately:
+# a talk or leading a section is more work than a reading, a reading more
+# than a prayer. Assisting counts 1 whatever the part.
+PART_POINTS = {
+    "Chairman": 3, "Treasures Talk": 3, "Living Part": 3, "Bible Study Conductor": 3,
+    "Public Talk": 3, "Weekend Chairman": 2, "Spiritual Gems": 2, "Bible Reading": 2,
+    "Initial Presentation": 2, "Making Disciples": 2, "Explaining Beliefs": 2,
+    "Student Talk": 2, "Reader": 2, "Watchtower Reader": 2, "Aux Classroom Counselor": 2,
+    "Prayer": 1,
+}
+ASSIST_POINTS = 1
+# The field-ministry parts a student takes turns through, so nobody (children
+# apart) gets the same kind every time.
+ROTATING_STUDENT_ROLES = ("Initial Presentation", "Making Disciples", "Explaining Beliefs", "Student Talk")
+# Parts a new student is given only once nobody else is free.
+HARDER_STUDENT_ROLES = {"Making Disciples", "Explaining Beliefs", "Student Talk"}
 
 # Halls, in the order the S-89 prints its tick boxes. The ids double as the
 # TRANSLATIONS keys for each hall's printed name, so slips can loop over them.
