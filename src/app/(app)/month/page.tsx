@@ -3,7 +3,6 @@ import { requireFull } from "@/lib/auth";
 import Link from "next/link";
 import { MarkEventWeek } from "@/components/MarkEventWeek";
 import { Icon } from "@/components/icons";
-import { Avatar } from "@/components/Avatar";
 import { Note, PageHead, Pill } from "@/components/ui";
 import { EVENT_TEXT, MAIN_HALL, MIDWEEK, WEEKEND } from "@/lib/constants";
 import {
@@ -112,9 +111,8 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
                           <li key={k}>
                             <span className="part">{x.part}</span>
                             <span className="who">
-                              {x.needsAssistant ? (x.assistant ? <Avatar name={x.assistant} /> : <span className="avatar empty" title="No assistant yet" />) : null}
-                              {x.name ? <><Avatar name={x.name} /><span>{x.name}</span></>
-                                : <><span className="avatar empty" /><span className="font-normal text-faint">Open</span></>}
+                              {x.name ?? <span className="font-normal text-warn">Open</span>}
+                              {x.needsAssistant ? <span className="font-normal text-muted"> + {x.assistant ?? <span className="text-warn">assistant needed</span>}</span> : null}
                             </span>
                           </li>
                         ))}
