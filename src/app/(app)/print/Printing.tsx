@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Icon } from "@/components/icons";
@@ -17,31 +16,29 @@ type Opt = { value: string; label: string };
 
 export function Printing(props: {
   weekendOnly: boolean; scope: "meeting" | "month"; language: string; meetings: Opt[]; meeting: string; months: Opt[]; month: string;
-  chosen: string[]; chosenText: string; editHref: string;
-  summary: null | { heading: string; talk: string; rows: { part: string; person: string; assistant: string }[] };
+  chosen: string[]; chosenText: string;
   slipCount: number; slipAux: number; hasS89: boolean; hasS140: boolean;
   weekendMonths: string[]; weekendMeetings: string[]; midweekMonths: string[];
-  weeks: Opt[]; defaultWeek: string; monthPeople: Record<string, { id: number; label: string }[]>;
-  cards: ReminderCard[]; remindFor: string; tab: "remind" | "print" | "share"; times: { midweek: string; weekend: string };
+  weeks: Opt[]; defaultWeek: string;
+  cards: ReminderCard[]; remindFor: string; mode: "print" | "send"; times: { midweek: string; weekend: string };
 }) {
   const router = useRouter();
   const path = usePathname();
-  const [tab, setTab] = useState<string>(props.tab);
-  const { scope, summary } = props;
+  const { scope } = props;
   return (
     <div className="stack">
       <div className="card grid gap-3">
         <div className="seg w-fit" role="group" aria-label="Print">
-          <button type="button" aria-pressed={scope === "meeting"} onClick={() => router.replace(`${path}?meeting=${encodeURIComponent(props.meeting)}&tab=${tab}`)}>One meeting</button>
-          <button type="button" aria-pressed={scope === "month"} onClick={() => router.replace(`${path}?month=${props.month}&tab=${tab}`)}>A whole month</button>
+          <button type="button" aria-pressed={scope === "meeting"} onClick={() => router.replace(`${path}?meeting=${encodeURIComponent(props.meeting)}`)}>One meeting</button>
+          <button type="button" aria-pressed={scope === "month"} onClick={() => router.replace(`${path}?month=${props.month}`)}>A whole month</button>
         </div>
         {scope === "meeting" ? (
-          <select className="input" aria-label="Meeting" value={props.meeting} onChange={(e) => router.replace(`${path}?meeting=${encodeURIComponent(e.target.value)}&tab=${tab}`)}>
+          <select className="input" aria-label="Meeting" value={props.meeting} onChange={(e) => router.replace(`${path}?meeting=${encodeURIComponent(e.target.value)}`)}>
             {props.meetings.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
         ) : (
           <>
-            <select className="input" aria-label="Month" value={props.month} onChange={(e) => router.replace(`${path}?month=${e.target.value}&tab=${tab}`)}>
+            <select className="input" aria-label="Month" value={props.month} onChange={(e) => router.replace(`${path}?month=${e.target.value}`)}>
               {props.months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
             <div className="caption mt-0">{props.chosenText}</div>
@@ -49,32 +46,9 @@ export function Printing(props: {
         )}
       </div>
 
-      {summary ? (
-        <details className="card">
-          <summary>Who is on this meeting{summary.rows.some((r) => r.person.startsWith("—")) ? ` · ${summary.rows.filter((r) => r.person.startsWith("—")).length} open` : ""}</summary>
-          {summary.heading ? <div className="mb-1 text-sm text-muted">{summary.heading}</div> : null}
-          {summary.talk ? <div className="mb-2 text-sm"><b>Public talk:</b> {summary.talk}</div> : null}
-          <div className="table-wrap">
-            <table className="table">
-              <thead><tr><th>Part</th><th>Assigned to</th><th>Assistant</th></tr></thead>
-              <tbody>{summary.rows.map((r, i) => {
-                const gap = (v: string) => v.startsWith("—") ? <span className="pill warn">{v.replace(/—/g, "").trim()}</span> : v;
-                return <tr key={i}><td>{r.part}</td><td className="font-medium">{gap(r.person)}</td><td>{gap(r.assistant)}</td></tr>;
-              })}</tbody>
-            </table>
-          </div>
-          <Link className="btn mt-3" href={props.editHref}><Icon name="edit" /> Edit this schedule</Link>
-        </details>
-      ) : null}
 
-      <div className="seg w-fit" role="group" aria-label="What to do">
-        {(props.weekendOnly ? [["remind", "Remind"], ["print", "Print"]] : [["remind", "Remind"], ["print", "Print"], ["share", "Share"]]).map(([k, l]) => (
-          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
-        ))}
-      </div>
-      {tab === "remind" ? <Remind {...props} />
-        : tab === "print" ? <><SlipsAndSheets {...props} />{props.weekendOnly ? null : <Export {...props} />}</>
-        : <Messages {...props} />}
+      {props.mode === "send" ? <><Remind {...props} />{props.weekendOnly ? null : <Messages {...props} />}</>
+        : <><SlipsAndSheets {...props} />{props.weekendOnly ? null : <Export {...props} />}</>}
     </div>
   );
 }
@@ -227,11 +201,6 @@ function Card({ params, stem }: { params: Record<string, string | number>; stem:
 
 function Messages(p: Parameters<typeof Printing>[0]) {
   const [week, setWeek] = useState(p.defaultWeek);
-  const months = Object.keys(p.monthPeople).sort().reverse();
-  const [month, setMonth] = useState(months.includes(p.month) ? p.month : months[0]);
-  const people = p.monthPeople[month] ?? [];
-  const [person, setPerson] = useState<number | null>(null);
-  const chosen = people.find((x) => x.id === person) ?? people[0];
   return (
     <>
       <div className="card grid gap-3">
@@ -241,22 +210,6 @@ function Messages(p: Parameters<typeof Printing>[0]) {
           {p.weeks.map((w) => <option key={w.value} value={w.value}>{w.label}</option>)}
         </select>
         <Card params={{ week, lang: p.language }} stem={`assignments_${week}`} />
-      </div>
-      <div className="card grid gap-3">
-        <h2 className="section-title mb-0">One person&apos;s month</h2>
-        <div className="caption mt-0">Everything one person has in a month, parts and assisting, on a card of their own.</div>
-        <div className="row2">
-          <select className="input" aria-label="Month" value={month} onChange={(e) => { setMonth(e.target.value); setPerson(null); }}>
-            {months.map((m) => <option key={m} value={m}>{monthLabel(m)}</option>)}
-          </select>
-          {people.length ? (
-            <select className="input" aria-label="Participant" value={chosen?.id} onChange={(e) => setPerson(Number(e.target.value))}>
-              {people.map((x) => <option key={x.id} value={x.id}>{x.label}</option>)}
-            </select>
-          ) : null}
-        </div>
-        {chosen ? <Card params={{ kind: "person", person: chosen.id, month, lang: p.language }} stem={chosen.label} />
-          : <div className="empty">Nobody from the participants list has an assignment that month.</div>}
       </div>
     </>
   );

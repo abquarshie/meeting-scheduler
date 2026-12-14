@@ -14,7 +14,8 @@ const ITEMS: NavItem[] = [
   { label: "Schedule", icon: "calendar", pages: [
     { href: "/month", label: "Month" }, { href: "/schedule", label: "Edit a week" }, { href: "/workbook", label: "Workbook" }] },
   { label: "People", icon: "people", pages: [{ href: "/participants", label: "People" }, { href: "/reports", label: "Summary" }] },
-  { label: "Send & print", short: "Print", icon: "print", pages: [{ href: "/print", label: "Send & print" }] },
+  { label: "Print", icon: "print", pages: [{ href: "/print", label: "Print" }] },
+  { label: "Send", icon: "send", pages: [{ href: "/send", label: "Send" }] },
   { label: "Public talks", short: "Talks", icon: "mic", pages: [{ href: "/talks", label: "Public talks" }] },
   { label: "Settings", icon: "settings", pages: [{ href: "/admin", label: "Settings" }] },
 ];
@@ -22,7 +23,8 @@ const ITEMS: NavItem[] = [
 // a weekend-only user sees just his part of the app (the other pages send him Home too)
 const WEEKEND_ITEMS: NavItem[] = [
   { label: "Schedule", icon: "calendar", pages: [{ href: "/schedule", label: "Edit a week" }] },
-  { label: "Send & print", short: "Print", icon: "print", pages: [{ href: "/print", label: "Send & print" }] },
+  { label: "Print", icon: "print", pages: [{ href: "/print", label: "Print" }] },
+  { label: "Send", icon: "send", pages: [{ href: "/send", label: "Send" }] },
   { label: "Public talks", short: "Talks", icon: "mic", pages: [{ href: "/talks", label: "Public talks" }] },
 ];
 

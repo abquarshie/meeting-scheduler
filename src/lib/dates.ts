@@ -75,6 +75,13 @@ export function lastDayOfMonth(ym: string): string {
   return toISO(new Date(Date.UTC(y, m, 0)));
 }
 
+/** "2026-10" plus n months -> "2027-01" (n may be negative). */
+export function addMonths(ym: string, n: number): string {
+  const [y, m] = ym.split("-").map(Number);
+  const d = new Date(Date.UTC(y, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
 /** "Week 2 of October (5–11 Oct)", as utils.week_label. */
 export function weekLabel(iso: string): string {
   const mon = weekStart(iso);

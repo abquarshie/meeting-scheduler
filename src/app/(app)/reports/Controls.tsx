@@ -1,7 +1,6 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Icon } from "@/components/icons";
-import { CATEGORIES } from "@/lib/constants";
 import { toCSV } from "@/lib/text";
 
 function useParam() {
@@ -15,39 +14,41 @@ function useParam() {
   };
 }
 
-const LABELS: Record<string, string> = { "3": "Last 3 months", "6": "Last 6 months", "12": "Last 12 months", custom: "Custom" };
+const LABELS: Record<string, string> = { month: "One month", "3": "Last 3 months", "6": "Last 6 months", "12": "Last 12 months", custom: "Custom" };
 
-export function Filters({ span, from, to, future, activeOnly, cats, caption }: {
-  span: string; from: string; to: string; future: boolean; activeOnly: boolean; cats: string[]; caption: string;
+export function Filters({ span, month, months, from, to, future, activeOnly }: {
+  span: string; month: string; months: { value: string; label: string }[]; from: string; to: string; future: boolean; activeOnly: boolean;
 }) {
   const set = useParam();
   return (
-    <div className="card grid gap-3 md:grid-cols-[2fr_3fr]">
-      <label className="field"><span>Period</span>
-        <select className="input" value={span} onChange={(e) => set({ span: e.target.value, from: null, to: null })}>
-          {Object.entries(LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
-        </select>
-      </label>
-      <div className="grid gap-2">
-        {span === "custom" ? (
-          <div className="row2">
-            <label className="field"><span>From</span><input type="date" className="input" value={from} onChange={(e) => set({ from: e.target.value })} /></label>
-            <label className="field"><span>To</span><input type="date" className="input" value={to} onChange={(e) => set({ to: e.target.value })} /></label>
-          </div>
+    <div className="card grid gap-3">
+      <div className="flex flex-wrap items-end gap-3">
+        <label className="field w-48"><span>Period</span>
+          <select className="input" value={span} onChange={(e) => set({ span: e.target.value === "month" ? null : e.target.value, from: null, to: null })}>
+            {Object.entries(LABELS).map(([k, l]) => <option key={k} value={k}>{l}</option>)}
+          </select>
+        </label>
+        {span === "month" ? (
+          <label className="field w-56"><span>Month</span>
+            <select className="input" value={month} onChange={(e) => set({ m: e.target.value })}>
+              {months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
+            </select>
+          </label>
         ) : null}
-        <label className="check"><input type="checkbox" checked={future} onChange={(e) => set({ future: e.target.checked ? "1" : null })} />
-          Include assignments already planned after today</label>
-        <div className="caption mt-0">{caption}</div>
+        {span === "custom" ? (
+          <>
+            <label className="field w-44"><span>From</span><input type="date" className="input" value={from} onChange={(e) => set({ from: e.target.value })} /></label>
+            <label className="field w-44"><span>To</span><input type="date" className="input" value={to} onChange={(e) => set({ to: e.target.value })} /></label>
+          </>
+        ) : null}
+      </div>
+      <div className="flex flex-wrap gap-x-5 gap-y-2">
+        {span !== "month" ? (
+          <label className="check"><input type="checkbox" checked={future} onChange={(e) => set({ future: e.target.checked ? "1" : null })} />
+            Include parts already planned after today</label>
+        ) : null}
         <label className="check"><input type="checkbox" checked={activeOnly} onChange={(e) => set({ all: e.target.checked ? null : "1" })} />
           Active participants only</label>
-        <div className="flex flex-wrap gap-4">
-          {CATEGORIES.map((c) => (
-            <label key={c} className="check"><input type="checkbox" checked={cats.includes(c)} onChange={() => {
-              const next = cats.includes(c) ? cats.filter((x) => x !== c) : [...cats, c];
-              set({ cat: next.length === CATEGORIES.length ? null : next.join(",") || "none" });
-            }} />{c}</label>
-          ))}
-        </div>
       </div>
     </div>
   );

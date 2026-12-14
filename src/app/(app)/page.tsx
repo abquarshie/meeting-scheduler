@@ -55,7 +55,7 @@ export default async function Home() {
   // the people with a part in the next seven days, for the WhatsApp reminders
   const remindRows = rows.filter((r) => r.meeting_date >= now && r.meeting_date <= addDays(now, 6) && (!weekend || r.meeting_type === WEEKEND));
   const toRemind = remindersFrom(remindRows).length;
-  if (toRemind) attention.push({ text: `Remind the ${toRemind} ${toRemind === 1 ? "person" : "people"} with a part in the next 7 days`, href: "/print?tab=remind", tone: "accent", icon: "clock" });
+  if (toRemind) attention.push({ text: `Remind the ${toRemind} ${toRemind === 1 ? "person" : "people"} with a part in the next 7 days`, href: "/send", tone: "accent", icon: "clock" });
   // the setup still to do, as one row rather than one per step
   if (gaps.length) {
     attention.push({ text: `${gaps.length} setup ${gaps.length === 1 ? "step" : "steps"} left: ${gaps.map(([w]) => w).join(", ")}`, href: gaps[0][1], tone: "accent", icon: "add" });
