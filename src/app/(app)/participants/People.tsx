@@ -1,5 +1,4 @@
 "use client";
-import { Avatar } from "@/components/Avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
@@ -262,7 +261,7 @@ function List({ people, last }: { people: Person[]; last: Record<number, string>
         <tbody>
           {list.map((p) => (
             <tr key={p.id}>
-              <td className="whitespace-nowrap"><a className="inline-flex items-center gap-2" href={`/participants?tab=edit&id=${p.id}`}><Avatar name={p.name} />{p.name}</a></td>
+              <td className="whitespace-nowrap"><a href={`/participants?tab=edit&id=${p.id}`}>{p.name}</a></td>
               <td>{p.gender}</td><td>{p.groups.join(", ") || "Adult"}</td>{family ? <td>{p.family ?? ""}</td> : null}
               <td className="text-xs">{p.privileges.join(", ")}</td><td className="whitespace-nowrap">{last[p.id] ? fmtDate(last[p.id]) : ""}</td>
               <td className="whitespace-nowrap">{status(p)}</td>

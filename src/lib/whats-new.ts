@@ -12,7 +12,7 @@ export const NEWS: News[] = [
       "New students get the easier parts first. On People, \"Don't pair with\" keeps two people from being put together.",
       "Print and Reminders are one Send & print page: pick a week or month, then Remind, Print or Share.",
       "Settings opens on your congregation's details, with rarely needed options folded away.",
-      "The Month page shows each week as a card with everyone's parts, and each person has a coloured monogram here, on People and in the pickers.",
+      "The Month page shows each week as a card with every part and who has it, assistants included.",
     ],
   },
   {

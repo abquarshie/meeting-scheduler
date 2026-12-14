@@ -1,7 +1,6 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Avatar } from "@/components/Avatar";
 import { Icon } from "@/components/icons";
 import { py } from "@/components/py";
 import { Confirm } from "@/components/Sheet";
@@ -378,14 +377,11 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
             ))}
           </div>
         ) : null}
-        <div className="picker">
-          <Mono name={p.sid !== null ? people[p.sid]?.name : undefined} />
-          <select className="input" aria-label={s.title || data!.slotLabels[i]} value={p.sid ?? ""}
-            onChange={(e) => setPick(i, { sid: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">— Unassigned —</option>
-            {ids.map((id) => <option key={id} value={id}>{opt.labels[id] ?? people[id]?.name}</option>)}
-          </select>
-        </div>
+        <select className="input" aria-label={s.title || data!.slotLabels[i]} value={p.sid ?? ""}
+          onChange={(e) => setPick(i, { sid: e.target.value ? Number(e.target.value) : null })}>
+          <option value="">— Unassigned —</option>
+          {ids.map((id) => <option key={id} value={id}>{opt.labels[id] ?? people[id]?.name}</option>)}
+        </select>
         {gone ? <div className="msg hint">{people[p.sid!]?.name ?? "This person"} is no longer available. Choose someone else.</div> : null}
       </div>
     );
@@ -400,14 +396,11 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
         {main}
         <div className="grid gap-1.5 self-end">
           <span className="slot-title sm:hidden">Assistant</span>
-          <div className="picker">
-            <Mono name={p.aid !== null ? people[p.aid]?.name : undefined} />
-            <select className="input" aria-label={`Assistant for ${s.title || data!.slotLabels[i]}`} value={p.aid ?? ""}
-              onChange={(e) => setPick(i, { aid: e.target.value ? Number(e.target.value) : null })}>
-              <option value="">— Unassigned —</option>
-              {pool.map((id) => <option key={id} value={id}>{data!.assistantLabels[id] ?? people[id]?.name}</option>)}
-            </select>
-          </div>
+          <select className="input" aria-label={`Assistant for ${s.title || data!.slotLabels[i]}`} value={p.aid ?? ""}
+            onChange={(e) => setPick(i, { aid: e.target.value ? Number(e.target.value) : null })}>
+            <option value="">— Unassigned —</option>
+            {pool.map((id) => <option key={id} value={id}>{data!.assistantLabels[id] ?? people[id]?.name}</option>)}
+          </select>
         </div>
       </div>
     );
@@ -588,7 +581,3 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
   );
 }
 
-/** The chosen person's monogram inside a picker, or an empty dashed ring while nobody is chosen. */
-function Mono({ name }: { name?: string }) {
-  return name ? <Avatar name={name} /> : <span className="avatar empty" aria-hidden="true" />;
-}
