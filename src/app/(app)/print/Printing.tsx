@@ -9,6 +9,9 @@ import { Note } from "@/components/ui";
 import { useAct } from "@/components/useAct";
 import { MIDWEEK, WEEKEND } from "@/lib/constants";
 import { monthLabel } from "@/lib/dates";
+import { CalendarTimes, ReminderList, type Card as ReminderCard } from "./Reminders";
+
+export type { ReminderCard };
 
 type Opt = { value: string; label: string };
 
@@ -19,25 +22,26 @@ export function Printing(props: {
   slipCount: number; slipAux: number; hasS89: boolean; hasS140: boolean;
   weekendMonths: string[]; weekendMeetings: string[]; midweekMonths: string[];
   weeks: Opt[]; defaultWeek: string; monthPeople: Record<string, { id: number; label: string }[]>;
+  cards: ReminderCard[]; remindFor: string; tab: "remind" | "print" | "share"; times: { midweek: string; weekend: string };
 }) {
   const router = useRouter();
   const path = usePathname();
-  const [tab, setTab] = useState("print");
+  const [tab, setTab] = useState<string>(props.tab);
   const { scope, summary } = props;
   return (
     <div className="stack">
       <div className="card grid gap-3">
         <div className="seg w-fit" role="group" aria-label="Print">
-          <button type="button" aria-pressed={scope === "meeting"} onClick={() => router.replace(`${path}?meeting=${encodeURIComponent(props.meeting)}`)}>One meeting</button>
-          <button type="button" aria-pressed={scope === "month"} onClick={() => router.replace(`${path}?month=${props.month}`)}>A whole month</button>
+          <button type="button" aria-pressed={scope === "meeting"} onClick={() => router.replace(`${path}?meeting=${encodeURIComponent(props.meeting)}&tab=${tab}`)}>One meeting</button>
+          <button type="button" aria-pressed={scope === "month"} onClick={() => router.replace(`${path}?month=${props.month}&tab=${tab}`)}>A whole month</button>
         </div>
         {scope === "meeting" ? (
-          <select className="input" aria-label="Meeting" value={props.meeting} onChange={(e) => router.replace(`${path}?meeting=${encodeURIComponent(e.target.value)}`)}>
+          <select className="input" aria-label="Meeting" value={props.meeting} onChange={(e) => router.replace(`${path}?meeting=${encodeURIComponent(e.target.value)}&tab=${tab}`)}>
             {props.meetings.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
           </select>
         ) : (
           <>
-            <select className="input" aria-label="Month" value={props.month} onChange={(e) => router.replace(`${path}?month=${e.target.value}`)}>
+            <select className="input" aria-label="Month" value={props.month} onChange={(e) => router.replace(`${path}?month=${e.target.value}&tab=${tab}`)}>
               {props.months.map((m) => <option key={m.value} value={m.value}>{m.label}</option>)}
             </select>
             <div className="caption mt-0">{props.chosenText}</div>
@@ -46,7 +50,8 @@ export function Printing(props: {
       </div>
 
       {summary ? (
-        <div className="card">
+        <details className="card">
+          <summary>Who is on this meeting{summary.rows.some((r) => r.person.startsWith("—")) ? ` · ${summary.rows.filter((r) => r.person.startsWith("—")).length} open` : ""}</summary>
           {summary.heading ? <div className="mb-1 text-sm text-muted">{summary.heading}</div> : null}
           {summary.talk ? <div className="mb-2 text-sm"><b>Public talk:</b> {summary.talk}</div> : null}
           <div className="table-wrap">
@@ -59,18 +64,40 @@ export function Printing(props: {
             </table>
           </div>
           <Link className="btn mt-3" href={props.editHref}><Icon name="edit" /> Edit this schedule</Link>
-        </div>
+        </details>
       ) : null}
 
-      {props.weekendOnly ? <SlipsAndSheets {...props} /> : <>
-      <nav className="tabs mb-0" aria-label="Sections">
-        {[["print", "Slips & sheets"], ["export", "S-140 & CSV"], ["messages", "Messages"]].map(([k, l]) => (
-          <button key={k} type="button" aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>{l}</button>
+      <div className="seg w-fit" role="group" aria-label="What to do">
+        {(props.weekendOnly ? [["remind", "Remind"], ["print", "Print"]] : [["remind", "Remind"], ["print", "Print"], ["share", "Share"]]).map(([k, l]) => (
+          <button key={k} type="button" aria-pressed={tab === k} onClick={() => setTab(k)}>{l}</button>
         ))}
-      </nav>
-      {tab === "print" ? <SlipsAndSheets {...props} /> : tab === "export" ? <Export {...props} /> : <Messages {...props} />}
-      </>}
+      </div>
+      {tab === "remind" ? <Remind {...props} />
+        : tab === "print" ? <><SlipsAndSheets {...props} />{props.weekendOnly ? null : <Export {...props} />}</>
+        : <Messages {...props} />}
     </div>
+  );
+}
+
+function Remind(p: Parameters<typeof Printing>[0]) {
+  return (
+    <>
+      <div className="caption mt-0">Everyone with a part in {p.remindFor}, with a ready WhatsApp message{p.weekendOnly ? "" : " and a calendar link for their phone"}.</div>
+      {p.cards.length ? <ReminderList cards={p.cards} /> : <div className="card empty">Nobody has a part in {p.remindFor}.</div>}
+      {p.weekendOnly ? null : (
+        <details className="card">
+          <summary>Calendar links</summary>
+          <p className="mt-0 text-sm text-muted">
+            Each person&apos;s Calendar link is a feed of all their parts. Once subscribed, new and changed parts appear by
+            themselves, with an alert the evening before. On Android, add the Calendar link in Google Calendar under
+            &ldquo;From URL&rdquo;. On an iPhone, send the iPhone link instead: tapping it offers &ldquo;Subscribe&rdquo;
+            (the plain link only adds the parts once). Set the meeting times so entries have the right hours; without
+            them they show as all-day.
+          </p>
+          <CalendarTimes midweek={p.times.midweek} weekend={p.times.weekend} />
+        </details>
+      )}
+    </>
   );
 }
 
@@ -92,7 +119,7 @@ function SlipsAndSheets(p: Parameters<typeof Printing>[0]) {
       {p.weekendOnly ? null : <div className="card grid gap-3">
         <h2 className="section-title mb-0">S-89 assignment slips</h2>
         {!p.slipCount ? <div className="empty">No student parts are assigned, so there are no slips to print.</div>
-          : !p.hasS89 ? <Note tone="error">No blank S-89 has been uploaded for {p.language}. Add one under Settings → Official S-89 blank.</Note> : (
+          : !p.hasS89 ? <Note tone="error">No blank S-89 has been uploaded for {p.language}. Add one under Settings → Forms &amp; backup.</Note> : (
             <>
               {p.slipAux ? <div className="caption mt-0">{p.slipCount - p.slipAux} main hall and {p.slipAux} auxiliary classroom slip(s); each has its room ticked.</div> : null}
               <button type="button" className="btn primary w-fit" disabled={busy}

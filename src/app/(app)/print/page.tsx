@@ -1,13 +1,15 @@
 import type { Metadata } from "next";
 import { Note, PageHead } from "@/components/ui";
 import { getRole } from "@/lib/auth";
+import { calPath } from "@/lib/calLink";
 import { LANGUAGES, MIDWEEK, WEEKEND } from "@/lib/constants";
 import { eventWeeks, getEvents, getMetas, getPeople, getRows, getSettings, key, meetingRows, savedMeetings, setting, templateNames } from "@/lib/data";
-import { fmtDate, monthLabel, relativeWeek, today, weekLabel, weekStart } from "@/lib/dates";
+import { addDays, fmtDate, longDate, monthLabel, relativeWeek, today, weekLabel, weekStart } from "@/lib/dates";
+import { reminderText, remindersFrom } from "@/lib/reminders";
 import { talkText } from "@/lib/text";
-import { Printing } from "./Printing";
+import { Printing, type ReminderCard as Card } from "./Printing";
 
-export const metadata: Metadata = { title: "Print" };
+export const metadata: Metadata = { title: "Send & print" };
 
 const partLabel = (r: { part_name: string | null; part_no: number | null; minutes: number | null; hall: string }) => {
   if (r.part_name === "Public Talk Speaker") return "Public Talk & Closing Prayer";
@@ -18,7 +20,7 @@ const partLabel = (r: { part_name: string | null; part_no: number | null; minute
   return label;
 };
 
-export default async function PrintPage({ searchParams }: { searchParams: Promise<{ meeting?: string; month?: string }> }) {
+export default async function PrintPage({ searchParams }: { searchParams: Promise<{ meeting?: string; month?: string; tab?: string }> }) {
   const [sp, allRows, metas, people, settings, templates, events, role] = await Promise.all([
     searchParams, getRows(), getMetas(), getPeople(), getSettings(), templateNames(), getEvents(), getRole(),
   ]);
@@ -26,7 +28,7 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
   const weekendOnly = role === "weekend";
   const rows = weekendOnly ? allRows.filter((r) => r.meeting_type === WEEKEND) : allRows;
   const meetings = savedMeetings(rows);
-  const title = weekendOnly ? "Weekend printing" : "Print";
+  const title = weekendOnly ? "Weekend send & print" : "Send & print";
   if (!meetings.length) {
     return <><PageHead title={title} /><Note>No {weekendOnly ? "weekend " : ""}schedules have been created yet.</Note></>;
   }
@@ -73,10 +75,23 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
     monthPeople[m] = people.filter((p) => counts.has(p.id)).map((p) => ({ id: p.id, label: `${p.name} (${counts.get(p.id)})` }));
   }
 
+  // reminders for everyone with a part in the chosen week (a meeting's whole week, midweek and weekend) or month
+  const congregation = setting(settings, "congregation");
+  const from = scope === "month" ? `${month}-01` : weekStart(meeting.date);
+  const to = scope === "month" ? `${month}-31` : addDays(weekStart(meeting.date), 6);
+  const cards: Card[] = remindersFrom(rows.filter((r) => r.meeting_date >= from && r.meeting_date <= to)).map((r) => {
+    const text = reminderText(r, congregation);
+    return {
+      id: r.id, name: r.name, text, cal: weekendOnly ? "" : calPath(r.id), // calendar links are for full sign-ins only
+      wa: `https://wa.me/?text=${encodeURIComponent(text)}`,
+      lines: r.duties.map((d) => `${longDate(d.date)}: ${d.assisting ? `assisting ${d.with ?? ""} with ` : ""}${d.part}`),
+    };
+  });
+  const remindFor = scope === "month" ? monthLabel(month) : weekLabel(weekStart(meeting.date));
+
   return (
     <>
-      <PageHead title={title} sub={weekendOnly ? "The weekend schedule sheet, for one meeting or a whole month."
-        : "Slips, schedule sheets, the S-140, the CSV and monthly messages, for one meeting or a whole month."} />
+      <PageHead title={title} sub="Pick a meeting or a month, then remind the people on it, print, or share." />
       <Printing
         weekendOnly={weekendOnly} scope={scope} language={language}
         meetings={meetings.map((m) => ({ value: key(m.date, m.type), label: `${fmtDate(m.date)} · ${m.type}` }))}
@@ -88,7 +103,9 @@ export default async function PrintPage({ searchParams }: { searchParams: Promis
         weekendMeetings={meetings.filter((m) => m.type === WEEKEND).map((m) => key(m.date, m.type))}
         midweekMonths={[...new Set(meetings.filter((m) => m.type === MIDWEEK).map((m) => m.date.slice(0, 7)))].sort().reverse()}
         weeks={weekOptions} defaultWeek={weeks.find((w) => w >= thisWeek) ?? weeks[weeks.length - 1]}
-        monthPeople={monthPeople} />
+        monthPeople={monthPeople} cards={cards} remindFor={remindFor}
+        tab={sp.tab === "print" || sp.tab === "share" ? sp.tab : "remind"}
+        times={{ midweek: setting(settings, "midweek_time"), weekend: setting(settings, "weekend_time") || setting(settings, "meeting_time") }} />
     </>
   );
 }

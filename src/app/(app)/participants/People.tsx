@@ -1,8 +1,9 @@
 "use client";
+import { Avatar } from "@/components/Avatar";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import {
-  addAway, addPerson, clearAway, deletePerson, setMonthlyLimit, setSuspension, updatePerson, upcomingFor, type PersonInput,
+  addAway, addPerson, clearAway, deletePerson, setMonthlyLimit, setNeverPair, setSuspension, updatePerson, upcomingFor, type PersonInput,
 } from "@/actions/participants";
 import { Icon } from "@/components/icons";
 import { Confirm } from "@/components/Sheet";
@@ -74,9 +75,9 @@ function PersonForm({ initial, families, submit, button, withActive }: {
   );
 }
 
-export function People({ people, families, tab, selected, last, used, away, limits }: {
+export function People({ people, families, tab, selected, last, used, away, limits, apart }: {
   people: Person[]; families: string[]; tab: string; selected: number;
-  last: Record<number, string>; used: Record<number, number>; away: Record<number, string[]>; limits: Record<number, number>;
+  last: Record<number, string>; used: Record<number, number>; away: Record<number, string[]>; limits: Record<number, number>; apart: [number, number][];
 }) {
   const router = useRouter();
   const path = usePathname();
@@ -99,16 +100,16 @@ export function People({ people, families, tab, selected, last, used, away, limi
             submit={(p) => act(() => addPerson(p), () => { setAddKey((k) => k + 1); router.refresh(); })} />
         </div>
       ) : tab === "edit" ? (
-        people.length ? <Edit key={selected} people={people} families={families} id={selected} used={used} away={away} limits={limits}
+        people.length ? <Edit key={selected} people={people} families={families} id={selected} used={used} away={away} limits={limits} apart={apart}
           pick={(id) => go("edit", id)} busy={busy} act={act} /> : <Note>No participants yet.</Note>
       ) : <List people={people} last={last} />}
     </>
   );
 }
 
-function Edit({ people, families, id, used, away, limits, pick, busy, act }: {
+function Edit({ people, families, id, used, away, limits, apart, pick, busy, act }: {
   people: Person[]; families: string[]; id: number; used: Record<number, number>; away: Record<number, string[]>;
-  limits: Record<number, number>;
+  limits: Record<number, number>; apart: [number, number][];
   pick: (id: number) => void; busy: boolean; act: ReturnType<typeof useAct>[1];
 }) {
   const router = useRouter();
@@ -121,6 +122,7 @@ function Edit({ people, families, id, used, away, limits, pick, busy, act }: {
   const [end, setEnd] = useState("");
   const [confirm, setConfirm] = useState(false);
   const [limit, setLimit] = useState(limits[p.id] ? String(limits[p.id]) : "");
+  const [other, setOther] = useState("");
   const refresh = () => router.refresh();
 
   useEffect(() => {
@@ -180,6 +182,40 @@ function Edit({ people, families, id, used, away, limits, pick, busy, act }: {
         </div>
       </details>
 
+      {(() => {
+        const kept = apart.filter((q) => q.includes(p.id)).map((q) => (q[0] === p.id ? q[1] : q[0]));
+        const name = (x: number) => people.find((y) => y.id === x)?.name ?? "?";
+        return (
+          <details className="card" open={kept.length > 0} key={`n${p.id}`}>
+            <summary>Don&apos;t pair with{kept.length ? ` (${kept.length})` : ""}</summary>
+            <div className="form">
+              <div className="caption mt-0">People Suggest should not put with {p.name} as student and assistant. It keeps them apart unless nobody else is free, and the schedule warns if they are paired.</div>
+              {kept.length ? (
+                <div className="flex flex-wrap gap-2">
+                  {kept.map((x) => (
+                    <span key={x} className="chip">
+                      {name(x)}
+                      <button type="button" aria-label={`Allow ${name(x)} again`} disabled={busy}
+                        onClick={() => act(() => setNeverPair(p.id, x, false), refresh)}>×</button>
+                    </span>
+                  ))}
+                </div>
+              ) : null}
+              <div className="flex flex-wrap items-end gap-2">
+                <label className="field max-w-xs flex-1"><span>Person</span>
+                  <select className="input" value={other} onChange={(e) => setOther(e.target.value)}>
+                    <option value="">Choose…</option>
+                    {people.filter((x) => x.id !== p.id && x.active && !kept.includes(x.id)).map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                  </select>
+                </label>
+                <button type="button" className="btn" disabled={busy || !other}
+                  onClick={() => act(() => setNeverPair(p.id, Number(other), true), () => { setOther(""); refresh(); })}>Keep apart</button>
+              </div>
+            </div>
+          </details>
+        );
+      })()}
+
       <details className="card" key={`a${p.id}`}>
         <summary>Away dates (dropped from those meetings)</summary>
         <div className="form">
@@ -226,7 +262,7 @@ function List({ people, last }: { people: Person[]; last: Record<number, string>
         <tbody>
           {list.map((p) => (
             <tr key={p.id}>
-              <td className="whitespace-nowrap"><a href={`/participants?tab=edit&id=${p.id}`}>{p.name}</a></td>
+              <td className="whitespace-nowrap"><a className="inline-flex items-center gap-2" href={`/participants?tab=edit&id=${p.id}`}><Avatar name={p.name} />{p.name}</a></td>
               <td>{p.gender}</td><td>{p.groups.join(", ") || "Adult"}</td>{family ? <td>{p.family ?? ""}</td> : null}
               <td className="text-xs">{p.privileges.join(", ")}</td><td className="whitespace-nowrap">{last[p.id] ? fmtDate(last[p.id]) : ""}</td>
               <td className="whitespace-nowrap">{status(p)}</td>

@@ -75,6 +75,24 @@ export async function setMonthlyLimit(id: number, limit: number | null) {
   });
 }
 
+/** Mark two people as not to be put together on a part (apart = true), or undo it. Kept as one JSON setting, a list
+ * of id pairs. Suggest keeps them apart unless nobody else is free, and the schedule warns if they are paired. */
+export async function setNeverPair(id: number, other: number, apart: boolean) {
+  return attemptFull(async (user) => {
+    needId(id); needId(other);
+    if (id === other) throw new Refusal("Pick someone else.");
+    const row = await prisma.settings.findUnique({ where: { key: "never_pairs" } });
+    let all: [number, number][] = [];
+    try { all = JSON.parse(row?.value || "[]") as [number, number][]; } catch { all = []; }
+    const same = (q: [number, number]) => (q[0] === id && q[1] === other) || (q[0] === other && q[1] === id);
+    all = all.filter((q) => Array.isArray(q) && !same(q));
+    if (apart) all.push([id, other]);
+    await setSetting("never_pairs", JSON.stringify(all));
+    await logChange(user, apart ? "Pair kept apart" : "Pair allowed again", `ids ${id} and ${other}`);
+    return ok(apart ? "Suggest won't put them together." : "They can be paired again.");
+  });
+}
+
 /** Meetings this person is already on from today (to the end date, if any): to reassign when suspending. */
 export async function upcomingFor(id: number, until: string | null) {
   await requireFull();

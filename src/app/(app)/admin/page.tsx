@@ -13,12 +13,12 @@ import { Backup, ChangeLog, Settings, Templates } from "./Admin";
 
 export const metadata: Metadata = { title: "Settings" };
 
-const TABS = [["data", "Data & backup"], ["settings", "Preferences"], ["log", "Change log"]] as const;
+const TABS = [["settings", "Congregation"], ["data", "Forms & backup"], ["log", "Change log"]] as const;
 
 export default async function AdminPage({ searchParams }: { searchParams: Promise<{ tab?: string; who?: string }> }) {
   await requireFull(); // not for a weekend-only user
   const sp = await searchParams;
-  const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "data";
+  const tab = TABS.some(([k]) => k === sp.tab) ? sp.tab! : "settings";
   const [settings, user] = await Promise.all([getSettings(), getUser()]);
   let body;
   if (tab === "settings") {
@@ -43,7 +43,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   }
   return (
     <>
-      <PageHead title="Settings" sub="Blank forms, backups, settings and the change log." />
+      <PageHead title="Settings" sub="Your congregation's details, the blank forms, backups and the change log." />
       <Tabs current={`/admin?tab=${tab}`} tabs={TABS.map(([k, l]) => ({ href: `/admin?tab=${k}`, label: l }))} />
       <div className="stack">
         {body}
