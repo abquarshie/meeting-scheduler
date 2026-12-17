@@ -5,9 +5,10 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
-    id: 12, date: "2026-12-17", title: "Local Needs for elders",
+    id: 12, date: "2026-12-17", title: "Local Needs for elders, and only meeting days to pick",
     items: [
       "Local Needs (Asafoŋ Hiamɔ Nii) is now a part of its own and goes only to elders. Mark them as Elder on People; there's nothing else to tick.",
+      "Edit a week lists only your meeting days (Settings), so you pick a Wednesday or a Sunday from the list. \"Another day…\" is there for a meeting that moves.",
     ],
   },
   {

@@ -10,6 +10,10 @@ import { CATEGORIES, MEETING_TYPES, MIDWEEK, SECTION_COLORS, SECTION_TITLES } fr
 import { addDays, fmtDate, weekStart } from "@/lib/dates";
 import { talkLabel } from "@/lib/text";
 
+const OTHER = "other";
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const dayName = (iso: string) => DAY_NAMES[(new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7];
+
 type Slot = {
   hall: string; allow_visitor: boolean; part_no: number | null; title: string; role: string; section: string;
   minutes: number | null; student_part: boolean; needs_assistant: boolean;
@@ -65,6 +69,15 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
   const touched = useRef(false); // picks changed since the last load: carry them over when the parts list changes
   const edited = useRef(false); // a part added or removed, or a time changed: keep this parts list across reloads
   const [adding, setAdding] = useState<null | { title: string; minutes: string }>(null);
+  // the meeting's own weekday, from six months back to a year ahead, plus the open date if it is off that day
+  const [otherDay, setOtherDay] = useState(false);
+  const meetingDates = useMemo(() => {
+    const first = type in days ? addDays(weekStart(date), days[type]) : date;
+    const out: string[] = [];
+    for (let w = -26; w <= 52; w++) out.push(addDays(first, w * 7));
+    if (!out.includes(date)) out.push(date);
+    return out.sort();
+  }, [date, type, days]);
 
   const go = (d: string, t: string) => {
     router.replace(`/schedule?${new URLSearchParams({ date: d, type: t }).toString()}`);
@@ -177,8 +190,17 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
       ) : null}
       <div className="flex items-center gap-1.5">
         <button type="button" className="btn small" aria-label="Previous week" onClick={() => go(addDays(date, -7), type)}><Icon name="back" /></button>
-        <input className="input w-auto!" type="date" aria-label="Meeting date" value={date}
-          onChange={(e) => e.target.value && go(e.target.value, type)} />
+        {otherDay ? (
+          <input className="input w-auto!" type="date" aria-label="Meeting date" value={date}
+            onChange={(e) => e.target.value && go(e.target.value, type)} />
+        ) : (
+          // only this meeting's own day of the week (Settings → Meeting days); a moved meeting uses "Another day…"
+          <select className="input w-auto!" aria-label="Meeting date" value={date}
+            onChange={(e) => (e.target.value === OTHER ? setOtherDay(true) : go(e.target.value, type))}>
+            {meetingDates.map((d) => <option key={d} value={d}>{dayName(d)} {fmtDate(d)}</option>)}
+            <option value={OTHER}>Another day…</option>
+          </select>
+        )}
         <button type="button" className="btn small" aria-label="Next week" onClick={() => go(addDays(date, 7), type)}><Icon name="chevron" /></button>
       </div>
       {data ? (
