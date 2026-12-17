@@ -76,16 +76,15 @@ STUDENT_ROLES = {
 }
 ASSISTANT_ROLES = {"Initial Presentation", "Making Disciples", "Explaining Beliefs"}
 # How much each part weighs when Suggest weighs up who has done most lately:
-# a talk or leading a section is more work than a reading, a reading more
-# than a prayer. Assisting counts 1 whatever the part.
-PART_POINTS = {
-    "Chairman": 3, "Treasures Talk": 3, "Living Part": 3, "Bible Study Conductor": 3,
-    "Public Talk": 3, "Weekend Chairman": 2, "Spiritual Gems": 2, "Bible Reading": 2,
-    "Initial Presentation": 2, "Making Disciples": 2, "Explaining Beliefs": 2,
-    "Student Talk": 2, "Reader": 2, "Watchtower Reader": 2, "Aux Classroom Counselor": 2,
-    "What Would You Say": 2, "Local Needs": 3, "Prayer": 1,
-}
+# every part counts the same, assisting included; a prayer doesn't count.
+PART_POINTS = {PRAYER: 0}
+PART_POINT = 1
 ASSIST_POINTS = 1
+# The most parts a month (prayers left out) unless nobody else is free:
+# elders and ministerial servants, and everyone else (Settings; a limit set
+# on someone's People page wins).
+MONTH_LIMIT_APPOINTED = 4
+MONTH_LIMIT_OTHERS = 1
 # The field-ministry parts a student takes turns through, so nobody (children
 # apart) gets the same kind every time.
 ROTATING_STUDENT_ROLES = ("Initial Presentation", "Making Disciples", "Explaining Beliefs", "Student Talk")

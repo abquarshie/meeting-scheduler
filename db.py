@@ -20,7 +20,11 @@ from constants import (
     GROUPS,
     MAIN_HALL,
     NO_FAMILY,
+    MONTH_LIMIT_APPOINTED,
+    MONTH_LIMIT_OTHERS,
+    PART_POINT,
     PART_POINTS,
+    PRAYER,
     REMOVED_ROLES,
     ROTATING_STUDENT_ROLES,
     SAME_ROLE_GAP_DAYS,
@@ -1189,7 +1193,7 @@ def part_points(start, end, exclude_date=None):
     out = {}
     for pid, when, role, _, assisted in _assignment_rows(schema()):
         if start <= when <= end and when != skip:
-            pts = ASSIST_POINTS if assisted else PART_POINTS.get(role, 2)
+            pts = ASSIST_POINTS if assisted else PART_POINTS.get(role, PART_POINT)
             out[pid] = out.get(pid, 0) + pts
     return out
 
@@ -1224,15 +1228,56 @@ def never_pairs():
     return out
 
 
-def part_counts(start, end, exclude_date=None):
+def part_counts(start, end, exclude_date=None, prayers=True):
     """person -> how many parts they had or assisted on between start and end
-    (inclusive), leaving out exclude_date (the meeting being filled)."""
+    (inclusive), leaving out exclude_date (the meeting being filled), and
+    prayers too when prayers is False."""
     start, end, skip = str(start), str(end), _key(exclude_date)
     out = {}
-    for pid, when, *_ in _assignment_rows(schema()):
-        if start <= when <= end and when != skip:
+    for pid, when, role, _, _ in _assignment_rows(schema()):
+        if start <= when <= end and when != skip and (prayers or role != PRAYER):
             out[pid] = out.get(pid, 0) + 1
     return out
+
+
+def month_bounds(day):
+    """(first, last) day of the month holding this date."""
+    first = as_date(day).replace(day=1)
+    return first, (first + timedelta(days=32)).replace(day=1) - timedelta(days=1)
+
+
+def roles_in_month(meeting_date):
+    """person -> the parts (roles) they give, not assist, in this date's
+    month, this meeting left out: nobody takes the same part twice a month."""
+    first, last = (str(d) for d in month_bounds(meeting_date))
+    skip = _key(meeting_date)
+    out = {}
+    for pid, when, role, _, assisted in _assignment_rows(schema()):
+        if first <= when <= last and when != skip and not assisted and role:
+            out.setdefault(pid, set()).add(role)
+    return out
+
+
+def default_month_limits():
+    """(elders and servants, everyone else): the most parts a month, prayers
+    left out (Admin → Settings)."""
+    def num(key, fallback):
+        try:
+            n = int(get_setting(key, str(fallback)))
+            return n if n > 0 else fallback
+        except (TypeError, ValueError):
+            return fallback
+    return num("month_limit_appointed", MONTH_LIMIT_APPOINTED), num("month_limit_others", MONTH_LIMIT_OTHERS)
+
+
+def month_limits(students):
+    """person -> the most parts a month for everyone: their own limit from the
+    People page, else the Settings one for elders and servants or for
+    everyone else."""
+    own = monthly_limits()
+    appointed, others = default_month_limits()
+    return {int(r["id"]): own.get(int(r["id"]), appointed if r.get("appointed") else others)
+            for r in students.to_dict("records")}
 
 
 def nearby_assignments(meeting_date, days=7):

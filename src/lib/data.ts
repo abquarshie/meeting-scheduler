@@ -1,5 +1,5 @@
 import "server-only";
-import { APPOINTED_ROLES, APPOINTMENTS, EVENT_KINDS, EVENT_TEXT, type EventKind, GROUPS, MIDWEEK, PRIVILEGES, SAME_ROLE_GAP_DAYS, WEEKDAYS } from "./constants";
+import { APPOINTED_ROLES, APPOINTMENTS, EVENT_KINDS, EVENT_TEXT, type EventKind, GROUPS, MIDWEEK, MONTH_LIMIT_APPOINTED, MONTH_LIMIT_OTHERS, PRIVILEGES, SAME_ROLE_GAP_DAYS, WEEKDAYS } from "./constants";
 import { addDays, fmtDate, today, weekStart } from "./dates";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
@@ -187,6 +187,15 @@ export async function getSettings(): Promise<Map<string, string>> {
 export function setting(settings: Map<string, string>, k: string, fallback = ""): string {
   const v = settings.get(k);
   return v === undefined ? fallback : v;
+}
+
+/** [elders and servants, everyone else]: the most parts a month, prayers left out (db.default_month_limits). */
+export function monthLimits(settings: Map<string, string>): [number, number] {
+  const num = (key: string, fallback: number) => {
+    const n = Number.parseInt(setting(settings, key, String(fallback)), 10);
+    return Number.isFinite(n) && n > 0 ? n : fallback;
+  };
+  return [num("month_limit_appointed", MONTH_LIMIT_APPOINTED), num("month_limit_others", MONTH_LIMIT_OTHERS)];
 }
 
 export function gapDays(settings: Map<string, string>): number {

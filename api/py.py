@@ -329,6 +329,18 @@ def op_editor(q):
     general = person_label_factory(students, last_dates, away, suspended=suspended,
                                    details=last_details, meeting_date=meeting_date,
                                    outgoing=outgoing, upcoming=next_details)
+    # each person's parts this month (prayers left out) against their limit:
+    # "· 3 of 4 in June", "· 4 of 4 in June, full"
+    limits = db.month_limits(students)
+    month = db.part_counts(*db.month_bounds(meeting_date), meeting_date, prayers=False)
+    month_name = f"{db.as_date(meeting_date):%B}"
+
+    def counted(p, text):
+        n, most = month.get(p, 0), limits.get(int(p))
+        if not most or not n:
+            return text
+        return f"{text} · {n} of {most} in {month_name}" + (", full" if n >= most else "")
+
     options = []
     for slot, pick in zip(slots, picks):
         role_dates = db.last_role_dates(slot["role"], meeting_date)
@@ -339,7 +351,8 @@ def op_editor(q):
                                      meeting_date=meeting_date, role=slot["role"],
                                      outgoing=outgoing, upcoming=next_details)
         options.append({"ids": [int(p) for p in ordered],
-                        "labels": {int(p): label(p) for p in ordered},
+                        "labels": {int(p): label(p) if slot["role"] == PRAYER else counted(p, label(p))
+                                   for p in ordered},
                         "eligible": [int(p) for p in eligible],
                         "mixed": slot["role"] in SISTER_ROLES and bool(slot["student_part"])})
     # assistants: anyone active and free, least recently used first; the page
@@ -349,7 +362,7 @@ def op_editor(q):
     for pick in picks:            # a saved assistant stays offered
         if pick["aid"] is not None and pick["aid"] not in assistant_order:
             assistant_order.append(pick["aid"])
-    assistant_labels = {int(p): general(p) for p in assistant_order}
+    assistant_labels = {int(p): counted(p, general(p)) for p in assistant_order}
 
     unavailable = sorted({names[p] for p in blocked if p in names}
                          | {r["name"] for r in students.to_dict("records") if r["active"] != 1})

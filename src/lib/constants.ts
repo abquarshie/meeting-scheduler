@@ -53,4 +53,8 @@ export const EVENT_TEXT: Record<string, { en: string; ga: string }> = {
 export const MEMORIAL_TALK = { en: "Memorial Talk", ga: "Kaimɔ Wiemɔ" };
 
 export const SAME_ROLE_GAP_DAYS = 10;
+// The most parts a month, prayers left out, unless nobody else is free (Python: MONTH_LIMIT_*; Settings can change
+// them, and a limit on someone's People page wins).
+export const MONTH_LIMIT_APPOINTED = 4;
+export const MONTH_LIMIT_OTHERS = 1;
 export const BACKUP_REMINDER_DAYS = 14;
