@@ -8,7 +8,7 @@ import { Icon } from "@/components/icons";
 import { Confirm } from "@/components/Sheet";
 import { Note } from "@/components/ui";
 import { useAct } from "@/components/useAct";
-import { APPOINTMENTS, CATEGORIES, GROUPS, PRIVILEGES } from "@/lib/constants";
+import { APPOINTED_ROLES, APPOINTMENTS, CATEGORIES, GROUPS, PRIVILEGES } from "@/lib/constants";
 import type { Person } from "@/lib/data";
 import { addDays, awaySummary, fmtDate, today } from "@/lib/dates";
 
@@ -65,11 +65,14 @@ function PersonForm({ initial, families, submit, button, withActive }: {
       </div>
       <div className="field"><span>Privileges</span>
         <div className="grid gap-x-4 gap-y-2 sm:grid-cols-2 lg:grid-cols-3">
-          {PRIVILEGES.map((v) => (
+          {PRIVILEGES.filter((v) => !APPOINTED_ROLES.includes(v) || (p.gender === "Brother" && p.appointment)).map((v) => (
             <label key={v} className="check"><input type="checkbox" checked={p.privileges.includes(v)}
-              onChange={() => setP({ ...p, privileges: toggle(p.privileges, v) })} />{v}</label>
+              onChange={() => setP({ ...p, privileges: toggle(p.privileges, v) })} />{v}{APPOINTED_ROLES.includes(v) ? " (Mɛni Obaakɛɛ?)" : ""}</label>
           ))}
         </div>
+        {p.gender === "Brother" && !p.appointment ? (
+          <span className="msg hint">What Would You Say (Mɛni Obaakɛɛ?) appears here once he is marked as an elder or ministerial servant.</span>
+        ) : null}
       </div>
       {withActive ? (
         <label className="check"><input type="checkbox" checked={p.active ?? true} onChange={(e) => setP({ ...p, active: e.target.checked })} />

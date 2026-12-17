@@ -52,11 +52,11 @@ def eligible_ids(role, students, away=frozenset(), suspended=frozenset()):
     active = active[~active["id"].isin(away)]
     if role not in ROLES:
         return active["id"].tolist()
-    if role in APPOINTED_ROLES:            # elders and ministerial servants only
-        return active[(active["gender"] == "Brother") & active["appointed"]]["id"].tolist()
     mask = active["privilege_list"].apply(lambda p: role in p)
     if role not in SISTER_ROLES:
         mask &= active["gender"] == "Brother"
+    if role in APPOINTED_ROLES:            # elders and ministerial servants only
+        mask &= active["appointed"]
     return active[mask]["id"].tolist()
 
 

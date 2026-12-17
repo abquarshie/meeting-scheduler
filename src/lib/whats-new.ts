@@ -10,7 +10,7 @@ export const NEWS: News[] = [
       "Suggest keeps each brother to one part a week, midweek and weekend together, unless nobody else is free.",
       "Prayers no longer count for that rule: a brother with a part can still pray, and a prayer doesn't keep him from a part.",
       "Prayers go to brothers with nothing else in that meeting first, and the opening and closing prayers always go to two different brothers.",
-      "\"Mɛni Obaakɛɛ?\" in Apply Yourself to the Field Ministry is now its own part: only elders and ministerial servants (marked on People) can take it, with no assistant and no auxiliary-classroom copy. Weeks without it are unchanged.",
+      "\"Mɛni Obaakɛɛ?\" in Apply Yourself to the Field Ministry is now its own part: tick "What Would You Say" on People for the elders and ministerial servants who can take it. It has no assistant and is held in both halls. Weeks without it are unchanged.",
     ],
   },
   {

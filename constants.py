@@ -37,18 +37,18 @@ PRIVILEGES = [
     "Weekend Chairman",
     "Public Talk",
     "Watchtower Reader",
+    "What Would You Say",
 ]
 # The prayer sits outside the one-part-a-week rules (picking.py).
 PRAYER = "Prayer"
 # Each part (role) is taken by people holding the privilege of the same name,
 # so the two lists are one. Every part is for brothers only, apart from these.
-# Parts given by appointment rather than by a ticked privilege: only an
-# elder or a ministerial servant (People page) may take them. "What Would You
-# Say" is the field-ministry discussion (Ga: "Mɛni Obaakɛɛ?"), with no
-# assistant.
+# Parts only an elder or a ministerial servant (People page) may take, on top
+# of the ticked privilege. "What Would You Say" is the field-ministry
+# discussion (Ga: "Mɛni Obaakɛɛ?"): no assistant, held in both halls.
 APPOINTMENTS = ["Elder", "Ministerial servant"]
 APPOINTED_ROLES = ("What Would You Say",)
-ROLES = PRIVILEGES + list(APPOINTED_ROLES)
+ROLES = PRIVILEGES
 SISTER_ROLES = {"Initial Presentation", "Making Disciples", "Explaining Beliefs"}
 # Weeks with no regular meetings. Each shows a label wherever the week
 # appears, in the language of the page or printout: TRANSLATIONS["event_…"].

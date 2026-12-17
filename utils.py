@@ -282,7 +282,7 @@ def apply_aux(slots, aux_on):
         if s["role"] == "Chairman":
             out.append(make_slot("Auxiliary Classroom Counselor",
                                  "Aux Classroom Counselor", s["section"]))
-        if s["student_part"]:
+        if s["student_part"] or s["role"] in APPOINTED_ROLES:   # held in both halls
             out.append(make_slot(s["title"], s["role"], s["section"],
                                  s["part_no"], s.get("minutes"), hall=AUX_HALL))
     return out
