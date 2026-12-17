@@ -544,7 +544,7 @@ def _workbook(schema_name):
     for week in weeks.values():
         for part in week.get("parts") or []:
             if isinstance(part, dict) and infer_role(part.get("title", "")) in APPOINTED_ROLES:
-                part["role"] = infer_role(part["title"])
+                part.update(role=infer_role(part["title"]), student_part=False, needs_assistant=False)
     return weeks, (name[0] if name else "")
 
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { APPOINTMENTS, EVENT_KINDS, EVENT_TEXT, GROUPS, MIDWEEK, PRIVILEGES, SAME_ROLE_GAP_DAYS, WEEKDAYS } from "./constants";
+import { APPOINTED_ROLES, APPOINTMENTS, EVENT_KINDS, EVENT_TEXT, GROUPS, MIDWEEK, PRIVILEGES, SAME_ROLE_GAP_DAYS, WEEKDAYS } from "./constants";
 import { addDays, fmtDate, today, weekStart } from "./dates";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
@@ -91,7 +91,15 @@ export async function getRows(only: { from?: string; to?: string; person?: numbe
       LEFT JOIN meetings m ON m.meeting_date = sc.meeting_date AND m.meeting_type = sc.meeting_type
       ${filter}
      ORDER BY sc.meeting_date DESC, sc.meeting_type, sc.sort_order, sc.id`;
-  return rows.map((r) => ({ ...r, person: r.person || null, assistant: r.assistant || null }));
+  return rows.map((r) => ({
+    ...r, person: r.person || null, assistant: r.assistant || null,
+    // a week saved while Mɛni Obaakɛɛ? was still a student part kept an assistant slot
+    ...(appointedPart(r) ? { needs_assistant: 0, student_part: 0 } : {}),
+  }));
+}
+
+function appointedPart(r: { role: string | null; part_name: string | null }) {
+  return APPOINTED_ROLES.includes(r.role ?? "") || (r.part_name ?? "").normalize("NFC").toLowerCase().includes("obaakɛɛ");
 }
 
 /** Every saved meeting, newest first, without reading the parts. */

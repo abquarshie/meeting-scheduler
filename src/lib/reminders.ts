@@ -115,7 +115,8 @@ export function calendar(r: Reminder | null, name: string, opts: { midweek: stri
     } else {
       lines.push(`DTSTART;VALUE=DATE:${day}`);
     }
-    const summary = d.assisting ? `Assisting ${d.with ?? ""}: ${d.part}` : d.part;
+    // both sides see who they are paired with without opening the event
+    const summary = d.assisting ? `Assisting ${d.with ?? ""}: ${d.part}` : d.with ? `${d.part}, with ${d.with}` : d.part;
     lines.push(`SUMMARY:${esc(summary.trim())}`,
       `DESCRIPTION:${esc(`${meetingWord(d.type)[0].toUpperCase()}${meetingWord(d.type).slice(1)}${opts.congregation ? `, ${opts.congregation}` : ""}: ${dutyLine(d)}.`)}`);
     lines.push(`LOCATION:${esc(KINGDOM_HALL)}`);

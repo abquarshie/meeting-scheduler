@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Default part lists for each meeting."""
+from constants import ASSISTANT_ROLES, STUDENT_ROLES
 from utils import make_slot
 
 
@@ -28,7 +29,13 @@ def build_midweek_slots(parts):
     ]
     reader_added = False
     for part in parts:
-        slots.append(dict(part))
+        # the flags follow the role, so a part stored before its role changed
+        # (Mɛni Obaakɛɛ? was once a student part) doesn't keep an assistant
+        slot = dict(part)
+        if slot.get("role"):
+            slot["student_part"] = slot["role"] in STUDENT_ROLES
+            slot["needs_assistant"] = slot["role"] in ASSISTANT_ROLES
+        slots.append(slot)
         if part["role"] == "Bible Study Conductor":
             slots.append(make_slot("Congregation Bible Study Reader", "Reader", "Living"))
             reader_added = True

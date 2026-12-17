@@ -5,6 +5,12 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 11, date: "2026-12-17", title: "Partners in the calendar",
+    items: [
+      "In the calendar link, a student's part now shows their assistant in the title, e.g. \"Making Disciples, with Esi Mensah\", as the assistant's already showed the student.",
+    ],
+  },
+  {
     id: 10, date: "2026-12-17", title: "One part a week, prayers apart, and Mɛni Obaakɛɛ?",
     items: [
       "Suggest keeps each brother to one part a week, midweek and weekend together, unless nobody else is free.",
