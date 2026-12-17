@@ -64,7 +64,7 @@ export default async function MonthPage({ searchParams }: { searchParams: Promis
   for (const e of events) {
     if (e.start > lastDayOfMonth(month) || e.end < `${month}-01` || shown.has(e.start)) continue;
     lines.push({ date: e.start, meeting: "—", open: null, aux: false,
-      heading: e.kind === "memorial" ? `Memorial (Kaimɔ Be), ${fmtDate(e.start)}`
+      heading: e.kind === "memorial" ? `Memorial (Kaimɔ Otsi), ${fmtDate(e.start)}`
         : EVENT_TEXT[e.kind].en + (e.start === e.end ? "" : ` – ${fmtDate(e.end)}`), parts: [] });
   }
   lines.sort((a, b) => a.date.localeCompare(b.date) || a.meeting.localeCompare(b.meeting));

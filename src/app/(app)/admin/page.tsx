@@ -28,7 +28,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         gaConvert={setting(settings, "ga_convert", "0") === "1"} midweek={setting(settings, "midweek_day", "Wednesday")}
         weekend={setting(settings, "weekend_day", "Sunday")} gap={gapDays(settings)}
         events={events.map((e) => ({ id: e.id, text: e.kind === "memorial"
-          ? `Memorial (Kaimɔ Be) — ${fmtDate(e.start)}`
+          ? `Memorial (Kaimɔ Otsi) — ${fmtDate(e.start)}`
           : `${weekLabel(e.start)} — ${EVENT_TEXT[e.kind].en} · ${EVENT_TEXT[e.kind].ga}` }))} />
     );
   } else if (tab === "log") {

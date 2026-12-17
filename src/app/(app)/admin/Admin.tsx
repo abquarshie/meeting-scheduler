@@ -143,7 +143,7 @@ export function Settings({ congregation, useAux, gaConvert, midweek, weekend, ga
         <summary>Assemblies, conventions &amp; the Memorial{events.length ? ` (${events.length})` : ""}</summary>
         <div className="grid gap-3">
           <div className="caption mt-0">A week with a circuit assembly or a convention has no regular meetings. Marked here, it shows its own label wherever that week appears.
-            The Memorial (Kaimɔ Be) is marked by its date: on a weekday there is no midweek meeting that week; on a weekend its talk (Kaimɔ Wiemɔ) replaces the public talk.</div>
+            The Memorial (Kaimɔ Otsi) is marked by its date: on a weekday there is no midweek meeting that week; on a weekend its talk (Kaimɔ Wiemɔ) replaces the public talk.</div>
           {events.map((e) => (
             <div key={e.id} className="flex items-center gap-3 text-sm">
               <span className="flex-1">{e.text}</span>

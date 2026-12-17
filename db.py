@@ -1715,3 +1715,46 @@ def apply_ga_substitutes(text):
     # standalone N -> ŋ only when clearly mid-word (letter on both sides)
     result = re.sub(r"(?<=[A-Za-zɛɔŋ])N(?=[a-zɛɔŋ])", "ŋ", result)
     return result
+
+
+# =============================================================================
+# CLEARING OLD DATA
+# =============================================================================
+LOG_KEEP_DAYS = 183         # the change log: about six months
+MEETINGS_KEEP_DAYS = 365    # saved meetings, and assembly/convention/Memorial marks: a year
+
+
+def tidy_old_data(today=None):
+    """Delete what is no longer needed, at most once a day: change-log entries
+    older than six months, meetings (and their marks) older than a year, and
+    away dates and outgoing talks already past. Suggest looks back about two
+    months, so a year of meetings is plenty. Returns {table: rows deleted}."""
+    today = as_date(today) if today else date.today()
+    if get_setting("last_tidy", "") == today.isoformat():
+        return {}
+    log_cut = (today - timedelta(days=LOG_KEEP_DAYS)).isoformat()
+    meet_cut = (today - timedelta(days=MEETINGS_KEEP_DAYS)).isoformat()
+    now = today.isoformat()
+    steps = [
+        ("change log", "DELETE FROM audit_log WHERE ts < ?", log_cut),
+        ("meetings", "DELETE FROM schedules WHERE meeting_date < ?", meet_cut),
+        ("meeting details", "DELETE FROM meetings WHERE meeting_date < ?", meet_cut),
+        ("undo history", "DELETE FROM snapshots WHERE meeting_date < ?", meet_cut),
+        ("event marks", "DELETE FROM no_meeting_periods WHERE end_date < ?", meet_cut),
+        ("away dates", "DELETE FROM unavailable WHERE meeting_date < ?", now),
+        ("outgoing talks", "DELETE FROM outgoing_engagements WHERE meeting_date < ?", now),
+    ]
+    out = {}
+    with get_conn() as conn:
+        for name, sql, cut in steps:
+            n = conn.execute(sql, (cut,)).rowcount or 0
+            if n > 0:
+                out[name] = n
+    set_setting("last_tidy", now)
+    if out:
+        for forget in (_forget_schedules, _forget_no_meeting, _forget_unavailable,
+                       _forget_outgoing_engagements):
+            forget()
+        log_change("Old data cleared", ", ".join(f"{n} {name}" for name, n in out.items()))
+    return out
+

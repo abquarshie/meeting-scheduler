@@ -48,7 +48,7 @@ export const EVENT_NAMES: Record<string, string> = { assembly: "Circuit Assembly
 export const EVENT_TEXT: Record<string, { en: string; ga: string }> = {
   assembly: { en: "Assembly Week", ga: "Kpokpaa Nɔ Kpee Otsi" },
   convention: { en: "Convention Week", ga: "Kpokpaa wulu Nɔ Kpee Otsi" },
-  memorial: { en: "Memorial Week", ga: "Kaimɔ Be" },
+  memorial: { en: "Memorial Week", ga: "Kaimɔ Otsi" },
 };
 export const MEMORIAL_TALK = { en: "Memorial Talk", ga: "Kaimɔ Wiemɔ" };
 

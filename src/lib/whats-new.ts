@@ -5,10 +5,17 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
-    id: 13, date: "2026-12-17", title: "The Memorial (Kaimɔ Be)",
+    id: 14, date: "2026-12-17", title: "Old data cleared on its own",
+    items: [
+      "Once a day the app clears what it no longer needs: change-log entries older than six months, meetings older than a year, and away dates and outgoing talks that have passed.",
+      "Download a backup (Settings → Forms & backup) if you want a copy of older meetings.",
+    ],
+  },
+  {
+    id: 13, date: "2026-12-17", title: "The Memorial (Kaimɔ Otsi)",
     items: [
       "Under Settings → Assemblies, conventions & the Memorial, mark the Memorial by its date.",
-      "On a weekday, that week has no midweek meeting and shows Kaimɔ Be. On a weekend, the public talk becomes Kaimɔ Wiemɔ and the Watchtower Study goes on.",
+      "On a weekday, that week has no midweek meeting and shows Kaimɔ Otsi. On a weekend, the public talk becomes Kaimɔ Wiemɔ and the Watchtower Study goes on.",
     ],
   },
   {
