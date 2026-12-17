@@ -59,8 +59,10 @@ ROLES = PRIVILEGES + list(ELDER_ROLES)
 SISTER_ROLES = {"Initial Presentation", "Making Disciples", "Explaining Beliefs"}
 # Weeks with no regular meetings. Each shows a label wherever the week
 # appears, in the language of the page or printout: TRANSLATIONS["event_…"].
-EVENT_KINDS = ("assembly", "convention")
-EVENT_NAMES = {"assembly": "Circuit Assembly", "convention": "Convention"}
+# The Memorial is kept as one day, not a week: on a weekday it takes the place
+# of that week's midweek meeting; on a weekend its talk replaces the public talk.
+EVENT_KINDS = ("assembly", "convention", "memorial")
+EVENT_NAMES = {"assembly": "Circuit Assembly", "convention": "Convention", "memorial": "Memorial"}
 
 # Roles the app no longer schedules. Saved assignments and privileges naming
 # them are cleared at start-up (db.init_db), after a restore, and on undo.
@@ -213,6 +215,8 @@ TRANSLATIONS = {
         "weekend_meeting": "Weekend Meeting",
         "event_assembly": "Assembly Week",
         "event_convention": "Convention Week",
+        "event_memorial": "Memorial Week",
+        "memorial_talk": "Memorial Talk",
     },
     "Ga": {
         "main_hall": "Asa 1",
@@ -222,6 +226,8 @@ TRANSLATIONS = {
         "weekend_meeting": "Otsi Naagbee Kpee",
         "event_assembly": "Kpokpaa Nɔ Kpee Otsi",
         "event_convention": "Kpokpaa wulu Nɔ Kpee Otsi",
+        "event_memorial": "Kaimɔ Be",
+        "memorial_talk": "Kaimɔ Wiemɔ",
     },
 }
 TRANSLATIONS = {

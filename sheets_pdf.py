@@ -50,6 +50,7 @@ from db import (
     event_label,
     event_text,
     event_weeks,
+    week_event,
     get_meeting_meta,
     get_setting,
     get_talks,
@@ -559,7 +560,7 @@ def event_days(months, meeting_type):
     assembly or convention week, within these months ("YYYY-MM")."""
     offset = timedelta(days=meeting_day(meeting_type))
     out = []
-    for monday, kind in event_weeks().items():
+    for monday, kind in event_weeks(meeting_type).items():
         day = (datetime.strptime(monday, "%Y-%m-%d").date() + offset).isoformat()
         if day[:7] in months:
             out.append((day, kind))
@@ -897,9 +898,11 @@ def week_overview_text(schedules_df, week_of, language="English"):
     shows "—"."""
     monday = week_start(week_of)
     lines = [f"*Meeting assignments — {week_label(week_of)}*"]
-    special = event_label(monday, language)   # in the slip language
+    special = event_label(monday, language) if week_event(monday) else None   # in the slip language
     if special:              # an assembly or convention week: no meetings to list
         return "\n".join(lines + ["", special])
+    if event_for(monday) == "memorial":      # a weekday Memorial: no midweek meeting
+        lines += ["", event_label(monday, language)]
     dates = schedules_df["meeting_date"].astype(str)
     rows = schedules_df[(dates >= monday.isoformat())
                         & (dates <= (monday + timedelta(days=6)).isoformat())]

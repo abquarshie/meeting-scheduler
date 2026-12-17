@@ -1187,3 +1187,38 @@ def test_local_needs_is_for_elders_only(core):
     assert slot["role"] == "Local Needs"
     picks = core.suggest_assignments([slot], core.get_students(), set(), "2027-06-16")
     assert picks[0][0] == ids["Elder Ato"]
+
+
+def test_a_weekday_memorial_takes_the_midweek_meeting_only(core, people):
+    """The Memorial on a Thursday: that week's midweek meeting is cleared and
+    shows "Kaimɔ Be"; the weekend meeting that week stays."""
+    names = dict(zip(core.get_students()["id"], core.get_students()["name"]))
+    mid = core.build_midweek_slots(core.default_midweek_parts())
+    wk = core.default_weekend_slots()
+    core.save_schedule("2027-03-17", core.MIDWEEK, mid, {0: (people["Kofi Mensah"], None)}, {}, names)
+    core.save_schedule("2027-03-21", core.WEEKEND, wk, {0: (people["Kofi Mensah"], None)}, {}, names)
+
+    cleared = core.mark_event_week("2027-03-18", "memorial")       # a Thursday
+    assert cleared == [("2027-03-17", core.MIDWEEK)]
+    assert sorted(set(core.get_schedules()["meeting_date"])) == ["2027-03-21"]
+    assert core.event_for("2027-03-17") == "memorial"
+    assert core.event_label("2027-03-17", "Ga") == "Kaimɔ Be"
+    assert core.event_for("2027-03-21") is None and not core.memorial_weekend("2027-03-21")
+    assert core.event_weeks() == {"2027-03-15": "memorial"}
+    assert core.event_weeks(core.WEEKEND) == {}
+    assert core.week_event("2027-03-15") is None              # the week as a whole goes on
+    text = core.week_overview_text(core.get_schedules(), "2027-03-15", "Ga")
+    assert "Kaimɔ Be" in text and "Kofi Mensah" in text      # the weekend still listed
+
+
+def test_a_weekend_memorial_replaces_the_public_talk(core, people):
+    names = dict(zip(core.get_students()["id"], core.get_students()["name"]))
+    mid = core.build_midweek_slots(core.default_midweek_parts())
+    core.save_schedule("2027-03-24", core.MIDWEEK, mid, {0: (people["Kofi Mensah"], None)}, {}, names)
+    assert core.mark_event_week("2027-03-27", "memorial") == []     # a Saturday: nothing cleared
+    assert core.event_for("2027-03-24") is None                     # midweek as usual
+    assert core.event_for("2027-03-28") is None                     # the weekend meeting goes on…
+    assert core.memorial_weekend("2027-03-28")                      # …with the Memorial talk
+    assert not core.memorial_weekend("2027-03-21")
+    assert core.event_weeks() == {}
+    assert core.TRANSLATIONS["Ga"]["memorial_talk"] == "Kaimɔ Wiemɔ"

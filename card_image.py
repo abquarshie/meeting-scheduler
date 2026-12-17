@@ -27,7 +27,7 @@ from constants import (
     ROLE_LABELS_GA,
     TRANSLATIONS,
 )
-from db import event_label, get_meeting_meta, get_setting, talk_text
+from db import event_for, event_label, get_meeting_meta, week_event, get_setting, talk_text
 from parts import TALK_AND_PRAYER
 from sheets_pdf import SECTION_TITLES_BY_LANG, _part_title, clean_value
 from utils import fmt_date, month_label, week_start
@@ -194,12 +194,16 @@ def week_card_spec(schedules_df, week_of, language="English"):
             "chip": "", "meetings": [], "empty": "",
             "footer": [CARD_TEXT["footer"], _prepared()]}
 
-    special = event_label(monday, language)
+    special = event_label(monday, language) if week_event(monday) else None
     if special:                  # an assembly or convention week: its label only
         spec["meetings"].append({
             "eyebrow": _week_heading(monday).split(" · ")[1].upper(),
             "title": special, "detail": "", "sections": []})
         return spec
+    if event_for(monday) == "memorial":   # a weekday Memorial: in place of the midweek meeting
+        spec["meetings"].append({
+            "eyebrow": _week_heading(monday).split(" · ")[1].upper(),
+            "title": event_label(monday, language), "detail": "", "sections": []})
 
     dates = schedules_df["meeting_date"].astype(str)
     rows = schedules_df[(dates >= monday.isoformat())

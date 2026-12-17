@@ -6,7 +6,7 @@ import { py } from "@/components/py";
 import { Confirm } from "@/components/Sheet";
 import { Bar, Note } from "@/components/ui";
 import { useAct } from "@/components/useAct";
-import { CATEGORIES, MEETING_TYPES, MIDWEEK, SECTION_COLORS, SECTION_TITLES } from "@/lib/constants";
+import { CATEGORIES, EVENT_TEXT, MEETING_TYPES, MEMORIAL_TALK, MIDWEEK, SECTION_COLORS, SECTION_TITLES } from "@/lib/constants";
 import { addDays, fmtDate, weekStart } from "@/lib/dates";
 import { talkLabel } from "@/lib/text";
 
@@ -23,7 +23,7 @@ type Issue = { level: "error" | "warning"; slots: number[]; text: string };
 type Meta = Record<"heading" | "book" | "opening_song" | "middle_song" | "closing_song" | "aux_group" | "talk_number" | "talk_title", string>;
 type PersonInfo = { name: string; gender: string; family: string | null; active: boolean };
 type EditorData = {
-  weekLabel: string; relative: string; event: string | null; eventGa?: string;
+  weekLabel: string; relative: string; event: string | null; eventGa?: string; memorial?: boolean;
   saved: boolean; slots: Slot[]; slotLabels: string[]; picks: Pick[]; meta: Meta; aux: boolean; symposium: boolean;
   workbook: null | {
     weeks: { label: string; dates: string }[]; matched: string | null; differs: boolean; use: boolean;
@@ -94,9 +94,10 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
     }
     setData(r);
     setWhy({});
-    setPicks(p);
-    setMeta((m) => (carry && m ? { ...r.meta, ...m } : r.meta));
-    setIssues(r.issues);
+    // an assembly, convention or weekday-Memorial week comes back with its label only
+    setPicks(p ?? []);
+    setMeta((m) => (carry && m ? { ...r.meta, ...m } : r.meta ?? ({} as Meta)));
+    setIssues(r.issues ?? []);
   }, [date, type]);
 
   useEffect(() => { void load({}); }, [load]);
@@ -207,6 +208,7 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <b className="text-ink">{data.weekLabel}</b>{data.relative ? <span>{data.relative}</span> : null}
           {!data.event ? <span className={`pill ${data.saved ? "ok" : "neutral"}`}>{data.saved ? "Saved" : "Not created yet"}</span> : null}
+          {data.memorial ? <span className="pill warn">Memorial weekend: the talk is {MEMORIAL_TALK.en} ({MEMORIAL_TALK.ga})</span> : null}
         </div>
       ) : null}
     </div>
@@ -221,7 +223,9 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
         <div className="card">
           <h2 className="mt-0 text-lg font-bold">{data.event}</h2>
           <div className="text-sm text-muted">In Ga: {data.eventGa}</div>
-          <p>This week is marked as an assembly or convention week, so there is no midweek or weekend meeting to schedule.</p>
+          {data.event === EVENT_TEXT.memorial.en
+            ? <p>The Memorial falls on a weekday this week, so there is no midweek meeting to schedule. The weekend meeting is as usual.</p>
+            : <p>This week is marked as an assembly or convention week, so there is no midweek or weekend meeting to schedule.</p>}
           <div className="caption">To schedule it after all, remove the mark under Settings → Assemblies &amp; conventions.
             A meeting cleared when the week was marked can then be brought back with Undo on this page.</div>
         </div>

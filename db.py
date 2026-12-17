@@ -26,6 +26,7 @@ from constants import (
     SAME_ROLE_GAP_DAYS,
     STUDENT_ROLES,
     TRANSLATIONS,
+    MIDWEEK,
     WEEKEND,
 )
 from utils import (
@@ -1454,13 +1455,45 @@ def is_no_meeting(meeting_date):
     return event_for(meeting_date) is not None
 
 
+def _weekday(iso):
+    return datetime.strptime(str(iso)[:10], "%Y-%m-%d").date().weekday()
+
+
+def _memorial_here(start, meeting_date, weekend):
+    """True if the Memorial on `start` falls in this date's week, on the same
+    side of it (weekday or weekend) as the date."""
+    d = str(meeting_date)[:10]
+    return (week_start(start) == week_start(d)
+            and (_weekday(start) >= 5) == weekend and (_weekday(d) >= 5) == weekend)
+
+
 def event_for(meeting_date):
-    """"assembly" or "convention" if this date falls in such a week, else None."""
-    d = str(meeting_date)
+    """"assembly" or "convention" if this date falls in such a week;
+    "memorial" if it is a weekday in the week of a weekday Memorial (no
+    midweek meeting that week); else None."""
+    d = str(meeting_date)[:10]
     for _, start, end, _, kind in get_no_meeting_periods():
-        if start <= d <= end:
+        if kind == "memorial":
+            if _memorial_here(start, d, weekend=False):
+                return "memorial"
+        elif start <= d <= end:
             return kind if kind in EVENT_KINDS else "assembly"
     return None
+
+
+def memorial_weekend(meeting_date):
+    """True if the Memorial falls on this weekend: its talk ("Kaimɔ Wiemɔ")
+    takes the place of the public talk, and the Watchtower Study goes on."""
+    return any(kind == "memorial" and _memorial_here(start, meeting_date, weekend=True)
+               for _, start, _, _, kind in get_no_meeting_periods())
+
+
+def week_event(monday):
+    """The label kind for a whole week: an assembly or convention, which
+    replaces every meeting in it. A Memorial only replaces one, so it is
+    left out here."""
+    kind = event_for(monday)
+    return kind if kind in ("assembly", "convention") else None
 
 
 def event_text(kind, language="English"):
@@ -1477,11 +1510,17 @@ def event_label(meeting_date, language="English"):
     return event_text(kind, language) if kind else None
 
 
-def event_weeks():
+def event_weeks(meeting_type=None):
     """{Monday (ISO): kind} for every week marked as an assembly or
-    convention, whatever its recorded range."""
+    convention, whatever its recorded range, and every week of a weekday
+    Memorial (it has no midweek meeting; for the weekend meeting, pass
+    meeting_type and it is left out)."""
     out = {}
     for _, start, end, _, kind in get_no_meeting_periods():
+        if kind == "memorial":
+            if _weekday(start) < 5 and meeting_type != WEEKEND:
+                out.setdefault(week_start(start).isoformat(), "memorial")
+            continue
         day = datetime.strptime(start, "%Y-%m-%d").date()
         last = datetime.strptime(end, "%Y-%m-%d").date()
         while day <= last:
@@ -1510,6 +1549,8 @@ def mark_event_week(day, kind):
     """
     if kind not in EVENT_KINDS:
         raise ValueError(f"Unknown kind of week: {kind!r}")
+    if kind == "memorial":
+        return mark_memorial(day)
     monday = week_start(day)
     sunday = monday + timedelta(days=6)
     cleared = meetings_in_week(monday)
@@ -1529,6 +1570,30 @@ def mark_event_week(day, kind):
     return cleared
 
 
+
+
+def mark_memorial(day):
+    """Record the Memorial's date. On a weekday it clears that week's midweek
+    meeting (snapshotted first, so Undo brings it back); on a weekend nothing
+    is cleared: the weekend meeting stays, with the Memorial talk."""
+    day = as_date(day)
+    monday = week_start(day)
+    sunday = monday + timedelta(days=6)
+    cleared = [] if day.weekday() >= 5 else [
+        (d, t) for d, t in meetings_in_week(monday) if t == MIDWEEK]
+    for meeting_date, meeting_type in cleared:
+        delete_schedule(meeting_date, meeting_type)
+    with get_conn() as conn:
+        conn.execute("DELETE FROM no_meeting_periods WHERE kind = 'memorial' AND start_date >= ? "
+                     "AND end_date <= ?", (monday.isoformat(), sunday.isoformat()))
+        conn.execute(
+            "INSERT INTO no_meeting_periods (start_date, end_date, note, kind) "
+            "VALUES (?, ?, ?, ?)",
+            (day.isoformat(), day.isoformat(), EVENT_NAMES["memorial"], "memorial"))
+    _forget_no_meeting()
+    log_change("Memorial marked", f"{day}"
+               + (f"; {len(cleared)} meeting(s) cleared" if cleared else ""))
+    return cleared
 
 
 def delete_no_meeting_period(period_id):
