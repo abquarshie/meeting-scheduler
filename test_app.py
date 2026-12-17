@@ -490,12 +490,12 @@ def test_a_double_booking_shows_as_soon_as_it_is_picked(people, core):
     chairman.set_value(people["Kofi Mensah"])
     run(at)
 
-    prayer = next(s for s in at.selectbox
-                  if s.key == slot_key(ns, "main_hall", "Prayer", None, "Opening Prayer"))
-    prayer.set_value(people["Kofi Mensah"])
+    talk = next(s for s in at.selectbox
+                if s.key and s.key.startswith(f"{ns}|main_hall|Treasures Talk|"))
+    talk.set_value(people["Kofi Mensah"])
     run(at)                                   # a rerun, as any selection makes
     notes = [c.value for c in at.caption if "has 2 parts in this meeting" in c.value]
-    assert len(notes) == 2                    # under the chairman and the prayer
+    assert len(notes) == 2                    # under the chairman and the talk
     assert any(m.value.startswith("**Checks**") for m in at.markdown)
     assert core.get_schedules().empty         # and nothing was saved to find it
 
@@ -555,14 +555,16 @@ def test_dropdown_text_never_changes_with_what_is_picked(people, core):
 
     box("Chairman", "Chairman").set_value(people["Kofi Mensah"])
     run(at)
-    box("Prayer", "Opening Prayer").set_value(people["Kofi Mensah"])  # a clash
+    box("Prayer", "Opening Prayer").set_value(people["Kofi Mensah"])
+    run(at)
+    box("Prayer", "Closing Prayer").set_value(people["Kofi Mensah"])  # a clash
     run(at)
     after = {s.key: list(s.options) for s in at.selectbox}
     for role, title in (("Chairman", "Chairman"), ("Prayer", "Opening Prayer"),
                         ("Prayer", "Closing Prayer")):
         assert after[key(role, title)] == before[key(role, title)], title
     assert box("Chairman", "Chairman").value == people["Kofi Mensah"]
-    assert any("has 2 parts" in c.value for c in at.caption)       # still flagged
+    assert any("both prayers" in c.value for c in at.caption)      # still flagged
 
 
 

@@ -43,7 +43,7 @@ import pandas as pd  # noqa: E402
 
 from backup import backup_bytes, import_all  # noqa: E402
 from card_image import person_card_spec, render_card, week_card_spec  # noqa: E402
-from constants import MAIN_HALL, MIDWEEK, SISTER_ROLES, TRANSLATIONS, WEEKEND  # noqa: E402
+from constants import MAIN_HALL, MIDWEEK, PRAYER, SISTER_ROLES, TRANSLATIONS, WEEKEND  # noqa: E402
 import db  # noqa: E402
 import psycopg  # noqa: E402
 from parts import (FIRST_SPEAKER, TALK_AND_PRAYER, apply_symposium,  # noqa: E402
@@ -198,7 +198,9 @@ def _context(meeting_date, meeting_type, students):
 def _other_meeting(meeting_date, meeting_type):
     other_type = WEEKEND if meeting_type == MIDWEEK else MIDWEEK
     _, other_picks, _, _ = db.load_schedule(meeting_date, other_type)
-    return other_type, {p for pair in other_picks.values() for p in pair if p}
+    # a prayer there doesn't count as another part (picking.py)
+    return other_type, {p for key, pair in other_picks.items() if key[1] != PRAYER
+                        for p in pair if p}
 
 
 def _issues(meeting_date, meeting_type, slots, picks_dict, students):

@@ -38,6 +38,8 @@ PRIVILEGES = [
     "Public Talk",
     "Watchtower Reader",
 ]
+# The prayer sits outside the one-part-a-week rules (picking.py).
+PRAYER = "Prayer"
 # Each part (role) is taken by people holding the privilege of the same name,
 # so the two lists are one. Every part is for brothers only, apart from these.
 ROLES = PRIVILEGES
