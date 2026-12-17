@@ -18,7 +18,9 @@ export const PRIVILEGES = [
 // Privileges only an elder or ministerial servant can hold (Python: APPOINTED_ROLES).
 // "What Would You Say" is the field-ministry discussion (Ga: "Mɛni Obaakɛɛ?"), with no assistant.
 export const APPOINTED_ROLES: readonly string[] = ["What Would You Say"];
-export const ROLES = PRIVILEGES;
+// For elders only, with no privilege to tick (Python: ELDER_ROLES). "Local Needs" is Ga "Asafoŋ Hiamɔ Nii".
+export const ELDER_ROLES = ["Local Needs"] as const;
+export const ROLES = [...PRIVILEGES, ...ELDER_ROLES];
 
 export const LANGUAGES = ["English", "Ga"] as const;
 export type Language = (typeof LANGUAGES)[number];
@@ -38,12 +40,17 @@ export const SECTION_COLORS: Record<string, string> = {
   Weekend: "#8A94A0",
 };
 
-export const EVENT_KINDS = ["assembly", "convention"] as const;
-export const EVENT_NAMES: Record<string, string> = { assembly: "Circuit Assembly", convention: "Convention" };
+// The Memorial is one day: on a weekday it takes the place of that week's midweek meeting; on a weekend its talk
+// ("Kaimɔ Wiemɔ") replaces the public talk and the Watchtower Study goes on (db.event_for, db.memorial_weekend).
+export const EVENT_KINDS = ["assembly", "convention", "memorial"] as const;
+export type EventKind = (typeof EVENT_KINDS)[number];
+export const EVENT_NAMES: Record<string, string> = { assembly: "Circuit Assembly", convention: "Convention", memorial: "Memorial" };
 export const EVENT_TEXT: Record<string, { en: string; ga: string }> = {
   assembly: { en: "Assembly Week", ga: "Kpokpaa Nɔ Kpee Otsi" },
   convention: { en: "Convention Week", ga: "Kpokpaa wulu Nɔ Kpee Otsi" },
+  memorial: { en: "Memorial Week", ga: "Kaimɔ Be" },
 };
+export const MEMORIAL_TALK = { en: "Memorial Talk", ga: "Kaimɔ Wiemɔ" };
 
 export const SAME_ROLE_GAP_DAYS = 10;
 export const BACKUP_REMINDER_DAYS = 14;

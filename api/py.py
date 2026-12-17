@@ -246,6 +246,10 @@ def op_editor(q):
     saved_slots, saved_picks, saved_visitors, saved_congs = db.load_schedule(
         meeting_date, meeting_type, schedules_df)
     meta = db.get_meeting_meta(meeting_date, meeting_type)
+    memorial = meeting_type == WEEKEND and db.memorial_weekend(meeting_date)
+    if memorial and not (meta.get("talk_title") or meta.get("talk_number")):
+        # the Memorial talk takes the place of the public talk, in the slip language
+        meta = {**meta, "talk_number": "", "talk_title": _lang({})[1]["memorial_talk"]}
     slots = saved_slots or (build_midweek_slots(default_midweek_parts())
                             if meeting_type == MIDWEEK else default_weekend_slots())
 
@@ -362,7 +366,7 @@ def op_editor(q):
                                meeting_date, meeting_type, suspended,
                                _other_meeting(meeting_date, meeting_type))
     return {
-        **head, "event": None, "saved": bool(saved_slots), "slots": slots, "slotLabels": labels,
+        **head, "event": None, "memorial": memorial, "saved": bool(saved_slots), "slots": slots, "slotLabels": labels,
         "picks": picks, "meta": {k: meta.get(k) for k in (
             "heading", "book", "opening_song", "middle_song", "closing_song", "aux_group",
             "talk_number", "talk_title")},
@@ -476,7 +480,7 @@ def op_week_preview(q):
             "saved": [{"date": d, "type": t, "text": f"{t.split()[0].lower()} {fmt_date(d, short=True)}"}
                       for d, t in db.meetings_in_week(day)],
             "names": {k: {"en": db.event_text(k), "ga": db.event_text(k, "Ga")}
-                      for k in ("assembly", "convention")}}
+                      for k in ("assembly", "convention", "memorial")}}
 
 
 def op_mark_event(q):

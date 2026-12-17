@@ -7,7 +7,7 @@ import { PageHead, Tabs } from "@/components/ui";
 import { getUser } from "@/lib/auth";
 import { EVENT_TEXT, LANGUAGES } from "@/lib/constants";
 import { gapDays, getEvents, getSettings, setting, templateNames } from "@/lib/data";
-import { weekLabel } from "@/lib/dates";
+import { fmtDate, weekLabel } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { Backup, ChangeLog, Settings, Templates } from "./Admin";
 
@@ -27,7 +27,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <Settings congregation={setting(settings, "congregation")} useAux={setting(settings, "use_aux", "1") === "1"}
         gaConvert={setting(settings, "ga_convert", "0") === "1"} midweek={setting(settings, "midweek_day", "Wednesday")}
         weekend={setting(settings, "weekend_day", "Sunday")} gap={gapDays(settings)}
-        events={events.map((e) => ({ id: e.id, text: `${weekLabel(e.start)} — ${EVENT_TEXT[e.kind].en} · ${EVENT_TEXT[e.kind].ga}` }))} />
+        events={events.map((e) => ({ id: e.id, text: e.kind === "memorial"
+          ? `Memorial (Kaimɔ Be) — ${fmtDate(e.start)}`
+          : `${weekLabel(e.start)} — ${EVENT_TEXT[e.kind].en} · ${EVENT_TEXT[e.kind].ga}` }))} />
     );
   } else if (tab === "log") {
     const log = await prisma.audit_log.findMany({ orderBy: { id: "desc" }, take: 500 });

@@ -5,6 +5,20 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 13, date: "2026-12-17", title: "The Memorial (Kaimɔ Be)",
+    items: [
+      "Under Settings → Assemblies, conventions & the Memorial, mark the Memorial by its date.",
+      "On a weekday, that week has no midweek meeting and shows Kaimɔ Be. On a weekend, the public talk becomes Kaimɔ Wiemɔ and the Watchtower Study goes on.",
+    ],
+  },
+  {
+    id: 12, date: "2026-12-17", title: "Local Needs for elders, and only meeting days to pick",
+    items: [
+      "Local Needs (Asafoŋ Hiamɔ Nii) is now a part of its own and goes only to elders. Mark them as Elder on People; there's nothing else to tick.",
+      "Edit a week lists only your meeting days (Settings), so you pick a Wednesday or a Sunday from the list. \"Another day…\" is there for a meeting that moves.",
+    ],
+  },
+  {
     id: 11, date: "2026-12-17", title: "Partners in the calendar",
     items: [
       "In the calendar link, a student's part now shows their assistant in the title, e.g. \"Making Disciples, with Esi Mensah\", as the assistant's already showed the student.",

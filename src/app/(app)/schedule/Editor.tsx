@@ -6,9 +6,13 @@ import { py } from "@/components/py";
 import { Confirm } from "@/components/Sheet";
 import { Bar, Note } from "@/components/ui";
 import { useAct } from "@/components/useAct";
-import { CATEGORIES, MEETING_TYPES, MIDWEEK, SECTION_COLORS, SECTION_TITLES } from "@/lib/constants";
+import { CATEGORIES, EVENT_TEXT, MEETING_TYPES, MEMORIAL_TALK, MIDWEEK, SECTION_COLORS, SECTION_TITLES } from "@/lib/constants";
 import { addDays, fmtDate, weekStart } from "@/lib/dates";
 import { talkLabel } from "@/lib/text";
+
+const OTHER = "other";
+const DAY_NAMES = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const dayName = (iso: string) => DAY_NAMES[(new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7];
 
 type Slot = {
   hall: string; allow_visitor: boolean; part_no: number | null; title: string; role: string; section: string;
@@ -19,7 +23,7 @@ type Issue = { level: "error" | "warning"; slots: number[]; text: string };
 type Meta = Record<"heading" | "book" | "opening_song" | "middle_song" | "closing_song" | "aux_group" | "talk_number" | "talk_title", string>;
 type PersonInfo = { name: string; gender: string; family: string | null; active: boolean };
 type EditorData = {
-  weekLabel: string; relative: string; event: string | null; eventGa?: string;
+  weekLabel: string; relative: string; event: string | null; eventGa?: string; memorial?: boolean;
   saved: boolean; slots: Slot[]; slotLabels: string[]; picks: Pick[]; meta: Meta; aux: boolean; symposium: boolean;
   workbook: null | {
     weeks: { label: string; dates: string }[]; matched: string | null; differs: boolean; use: boolean;
@@ -65,6 +69,15 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
   const touched = useRef(false); // picks changed since the last load: carry them over when the parts list changes
   const edited = useRef(false); // a part added or removed, or a time changed: keep this parts list across reloads
   const [adding, setAdding] = useState<null | { title: string; minutes: string }>(null);
+  // the meeting's own weekday, from six months back to a year ahead, plus the open date if it is off that day
+  const [otherDay, setOtherDay] = useState(false);
+  const meetingDates = useMemo(() => {
+    const first = type in days ? addDays(weekStart(date), days[type]) : date;
+    const out: string[] = [];
+    for (let w = -26; w <= 52; w++) out.push(addDays(first, w * 7));
+    if (!out.includes(date)) out.push(date);
+    return out.sort();
+  }, [date, type, days]);
 
   const go = (d: string, t: string) => {
     router.replace(`/schedule?${new URLSearchParams({ date: d, type: t }).toString()}`);
@@ -81,9 +94,10 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
     }
     setData(r);
     setWhy({});
-    setPicks(p);
-    setMeta((m) => (carry && m ? { ...r.meta, ...m } : r.meta));
-    setIssues(r.issues);
+    // an assembly, convention or weekday-Memorial week comes back with its label only
+    setPicks(p ?? []);
+    setMeta((m) => (carry && m ? { ...r.meta, ...m } : r.meta ?? ({} as Meta)));
+    setIssues(r.issues ?? []);
   }, [date, type]);
 
   useEffect(() => { void load({}); }, [load]);
@@ -177,14 +191,24 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
       ) : null}
       <div className="flex items-center gap-1.5">
         <button type="button" className="btn small" aria-label="Previous week" onClick={() => go(addDays(date, -7), type)}><Icon name="back" /></button>
-        <input className="input w-auto!" type="date" aria-label="Meeting date" value={date}
-          onChange={(e) => e.target.value && go(e.target.value, type)} />
+        {otherDay ? (
+          <input className="input w-auto!" type="date" aria-label="Meeting date" value={date}
+            onChange={(e) => e.target.value && go(e.target.value, type)} />
+        ) : (
+          // only this meeting's own day of the week (Settings → Meeting days); a moved meeting uses "Another day…"
+          <select className="input w-auto!" aria-label="Meeting date" value={date}
+            onChange={(e) => (e.target.value === OTHER ? setOtherDay(true) : go(e.target.value, type))}>
+            {meetingDates.map((d) => <option key={d} value={d}>{dayName(d)} {fmtDate(d)}</option>)}
+            <option value={OTHER}>Another day…</option>
+          </select>
+        )}
         <button type="button" className="btn small" aria-label="Next week" onClick={() => go(addDays(date, 7), type)}><Icon name="chevron" /></button>
       </div>
       {data ? (
         <div className="flex flex-wrap items-center gap-2 text-sm text-muted">
           <b className="text-ink">{data.weekLabel}</b>{data.relative ? <span>{data.relative}</span> : null}
           {!data.event ? <span className={`pill ${data.saved ? "ok" : "neutral"}`}>{data.saved ? "Saved" : "Not created yet"}</span> : null}
+          {data.memorial ? <span className="pill warn">Memorial weekend: the talk is {MEMORIAL_TALK.en} ({MEMORIAL_TALK.ga})</span> : null}
         </div>
       ) : null}
     </div>
@@ -199,7 +223,9 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
         <div className="card">
           <h2 className="mt-0 text-lg font-bold">{data.event}</h2>
           <div className="text-sm text-muted">In Ga: {data.eventGa}</div>
-          <p>This week is marked as an assembly or convention week, so there is no midweek or weekend meeting to schedule.</p>
+          {data.event === EVENT_TEXT.memorial.en
+            ? <p>The Memorial falls on a weekday this week, so there is no midweek meeting to schedule. The weekend meeting is as usual.</p>
+            : <p>This week is marked as an assembly or convention week, so there is no midweek or weekend meeting to schedule.</p>}
           <div className="caption">To schedule it after all, remove the mark under Settings → Assemblies &amp; conventions.
             A meeting cleared when the week was marked can then be brought back with Undo on this page.</div>
         </div>

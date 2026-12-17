@@ -1,5 +1,5 @@
 import "server-only";
-import { APPOINTED_ROLES, APPOINTMENTS, EVENT_KINDS, EVENT_TEXT, GROUPS, MIDWEEK, PRIVILEGES, SAME_ROLE_GAP_DAYS, WEEKDAYS } from "./constants";
+import { APPOINTED_ROLES, APPOINTMENTS, EVENT_KINDS, EVENT_TEXT, type EventKind, GROUPS, MIDWEEK, PRIVILEGES, SAME_ROLE_GAP_DAYS, WEEKDAYS } from "./constants";
 import { addDays, fmtDate, today, weekStart } from "./dates";
 import { Prisma } from "@/generated/prisma/client";
 import { prisma } from "./db";
@@ -213,18 +213,27 @@ export async function getWorkbook(): Promise<{ weeks: WorkbookWeek[]; file: stri
   return { weeks, file: file?.value ?? "" };
 }
 
-export type EventPeriod = { id: number; start: string; end: string; kind: "assembly" | "convention" };
+export type EventPeriod = { id: number; start: string; end: string; kind: EventKind };
 
 export async function getEvents(): Promise<EventPeriod[]> {
   const rows = await prisma.no_meeting_periods.findMany({ orderBy: { start_date: "asc" } });
   return rows.map((r) => ({
     id: r.id, start: r.start_date, end: r.end_date,
-    kind: (EVENT_KINDS as readonly string[]).includes(r.kind ?? "") ? (r.kind as "assembly" | "convention") : "assembly",
+    kind: (EVENT_KINDS as readonly string[]).includes(r.kind ?? "") ? (r.kind as EventKind) : "assembly",
   }));
 }
 
+const isWeekend = (iso: string) => weekdayOf(iso) >= 5;
+const weekdayOf = (iso: string) => (new Date(`${iso}T00:00:00Z`).getUTCDay() + 6) % 7;
+
+/** As db.event_for: an assembly or convention covers its whole week; a weekday Memorial only that week's weekdays. */
 export function eventFor(events: EventPeriod[], date: string): EventPeriod["kind"] | null {
-  return events.find((e) => e.start <= date && date <= e.end)?.kind ?? null;
+  for (const e of events) {
+    if (e.kind === "memorial") {
+      if (!isWeekend(e.start) && !isWeekend(date) && weekStart(e.start) === weekStart(date)) return "memorial";
+    } else if (e.start <= date && date <= e.end) return e.kind;
+  }
+  return null;
 }
 
 export function eventLabel(events: EventPeriod[], date: string): string | null {
@@ -236,6 +245,10 @@ export function eventLabel(events: EventPeriod[], date: string): string | null {
 export function eventWeeks(events: EventPeriod[]): Map<string, string> {
   const out = new Map<string, string>();
   for (const e of events) {
+    if (e.kind === "memorial") {             // only a weekday Memorial takes a meeting's place
+      if (!isWeekend(e.start) && !out.has(weekStart(e.start))) out.set(weekStart(e.start), e.kind);
+      continue;
+    }
     for (let d = weekStart(e.start); d <= e.end; d = addDays(d, 7)) if (!out.has(d)) out.set(d, e.kind);
   }
   return out;
