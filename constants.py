@@ -42,7 +42,13 @@ PRIVILEGES = [
 PRAYER = "Prayer"
 # Each part (role) is taken by people holding the privilege of the same name,
 # so the two lists are one. Every part is for brothers only, apart from these.
-ROLES = PRIVILEGES
+# Parts given by appointment rather than by a ticked privilege: only an
+# elder or a ministerial servant (People page) may take them. "What Would You
+# Say" is the field-ministry discussion (Ga: "Mɛni Obaakɛɛ?"), with no
+# assistant.
+APPOINTMENTS = ["Elder", "Ministerial servant"]
+APPOINTED_ROLES = ("What Would You Say",)
+ROLES = PRIVILEGES + list(APPOINTED_ROLES)
 SISTER_ROLES = {"Initial Presentation", "Making Disciples", "Explaining Beliefs"}
 # Weeks with no regular meetings. Each shows a label wherever the week
 # appears, in the language of the page or printout: TRANSLATIONS["event_…"].
@@ -68,7 +74,7 @@ PART_POINTS = {
     "Public Talk": 3, "Weekend Chairman": 2, "Spiritual Gems": 2, "Bible Reading": 2,
     "Initial Presentation": 2, "Making Disciples": 2, "Explaining Beliefs": 2,
     "Student Talk": 2, "Reader": 2, "Watchtower Reader": 2, "Aux Classroom Counselor": 2,
-    "Prayer": 1,
+    "What Would You Say": 2, "Prayer": 1,
 }
 ASSIST_POINTS = 1
 # The field-ministry parts a student takes turns through, so nobody (children

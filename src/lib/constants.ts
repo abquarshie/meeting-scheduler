@@ -15,7 +15,10 @@ export const PRIVILEGES = [
   "Making Disciples", "Explaining Beliefs", "Student Talk", "Living Part", "Bible Study Conductor", "Reader",
   "Aux Classroom Counselor", "Weekend Chairman", "Public Talk", "Watchtower Reader",
 ] as const;
-export const ROLES = PRIVILEGES;
+// Given by appointment, not by a ticked privilege: elders and ministerial servants only (Python: APPOINTED_ROLES).
+// "What Would You Say" is the field-ministry discussion (Ga: "Mɛni Obaakɛɛ?"), with no assistant.
+export const APPOINTED_ROLES = ["What Would You Say"] as const;
+export const ROLES = [...PRIVILEGES, ...APPOINTED_ROLES];
 
 export const LANGUAGES = ["English", "Ga"] as const;
 export type Language = (typeof LANGUAGES)[number];

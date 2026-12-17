@@ -5,11 +5,12 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
-    id: 10, date: "2026-12-17", title: "One part a week, prayers apart",
+    id: 10, date: "2026-12-17", title: "One part a week, prayers apart, and Mɛni Obaakɛɛ?",
     items: [
       "Suggest keeps each brother to one part a week, midweek and weekend together, unless nobody else is free.",
       "Prayers no longer count for that rule: a brother with a part can still pray, and a prayer doesn't keep him from a part.",
       "Prayers go to brothers with nothing else in that meeting first, and the opening and closing prayers always go to two different brothers.",
+      "\"Mɛni Obaakɛɛ?\" in Apply Yourself to the Field Ministry is now its own part: only elders and ministerial servants (marked on People) can take it, with no assistant and no auxiliary-classroom copy. Weeks without it are unchanged.",
     ],
   },
   {

@@ -1131,3 +1131,24 @@ def test_prayers_go_to_brothers_free_in_this_meeting_first(core):
     picks = core.suggest_assignments(slots, students, set(), "2027-06-16")
     chosen = [picks[i][0] for i in range(len(slots))]
     assert len(set(chosen)) == 3                                  # nobody doubled up
+
+
+def test_what_would_you_say_is_for_elders_and_servants_only(core):
+    """"Mɛni Obaakɛɛ?" goes to an elder or a ministerial servant, whatever
+    privileges anyone else has ticked, has no assistant, and is held once
+    (no auxiliary-classroom copy)."""
+    core.add_student("Elder Ato", "Brother", [], groups=["Elder"])
+    core.add_student("Servant Yaw", "Brother", [], groups=["Ministerial servant"])
+    core.add_student("Kwesi", "Brother", ["Initial Presentation", "Student Talk"])
+    core.add_student("Ama", "Sister", ["Initial Presentation"], groups=["Elder"])
+    ids = _ids(core)
+    who = set(core.eligible_ids("What Would You Say", core.get_students()))
+    assert {ids["Elder Ato"], ids["Servant Yaw"]} <= who
+    assert ids["Kwesi"] not in who and ids["Ama"] not in who
+
+    slot = core.make_slot("Mɛni Obaakɛɛ?", core.infer_role("Mɛni Obaakɛɛ?", "Ministry"), "Ministry", 6, 4)
+    assert slot["role"] == "What Would You Say"
+    assert not slot["needs_assistant"] and not slot["student_part"]
+    assert len([s for s in core.apply_aux([slot], True) if s["role"] == "What Would You Say"]) == 1
+    picks = core.suggest_assignments([slot], core.get_students(), set(), "2027-06-16")
+    assert picks[0][0] in (ids["Elder Ato"], ids["Servant Yaw"]) and picks[0][1] is None

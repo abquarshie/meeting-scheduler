@@ -162,7 +162,7 @@ def test_ga_titles_get_the_right_roles(core):
         1: "Treasures Talk", 2: "Spiritual Gems", 3: "Bible Reading",
         4: "Initial Presentation",      # Kɛ́ Oyaaje Sanegbaa Shishi
         5: "Initial Presentation",      # Kɛ́ Oyaatsa Nɔ — following up
-        6: "Initial Presentation",      # Mɛni Obaakɛɛ?
+        6: "What Would You Say",        # Mɛni Obaakɛɛ? (elders, servants)
         7: "Making Disciples",          # Kɛ́ Oofee Mɛi Kaselɔi
         8: "Explaining Beliefs",        # Gbalamɔ Ohemɔkɛyeli Lɛ Mli
         9: "Student Talk",              # Wiemɔ

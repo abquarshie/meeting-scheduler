@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 import re
 
-from constants import (GROUP_TAGS, HARDER_STUDENT_ROLES, MIDWEEK, PRAYER, ROLES,
+from constants import (APPOINTED_ROLES, GROUP_TAGS, HARDER_STUDENT_ROLES, MIDWEEK, PRAYER, ROLES,
                        ROTATING_STUDENT_ROLES, SISTER_ROLES)
 from db import (
     get_outgoing_on,
@@ -52,6 +52,8 @@ def eligible_ids(role, students, away=frozenset(), suspended=frozenset()):
     active = active[~active["id"].isin(away)]
     if role not in ROLES:
         return active["id"].tolist()
+    if role in APPOINTED_ROLES:            # elders and ministerial servants only
+        return active[(active["gender"] == "Brother") & active["appointed"]]["id"].tolist()
     mask = active["privilege_list"].apply(lambda p: role in p)
     if role not in SISTER_ROLES:
         mask &= active["gender"] == "Brother"
