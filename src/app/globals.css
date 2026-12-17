@@ -98,8 +98,10 @@
   /* section tabs: a pill track, the chosen one lifted */
   .tabs, .segmented { @apply flex w-full max-w-full gap-px overflow-x-auto rounded-[8px] bg-[var(--select)] p-[2px] sm:w-fit; scrollbar-width: none; }
   .tabs { @apply mb-5; }
-  .tabs a, .tabs button, .segmented a { @apply flex-1 cursor-pointer rounded-[6px] border-0 bg-transparent px-3.5 py-1.5 text-center text-sm font-medium whitespace-nowrap text-ink/80 no-underline transition-colors hover:text-ink sm:flex-none; }
-  .tabs [aria-current="page"], .segmented [aria-current="page"] { @apply bg-surface text-ink; box-shadow: 0 0 0 .5px rgb(0 0 0 / .1), 0 1px 2px rgb(0 0 0 / .12); }
+  /* tabs you can press are in the accent colour (as iOS tints whatever is tappable) and light up on hover; the
+     one you are on is a raised white segment in bold ink */
+  .tabs a, .tabs button, .segmented a { @apply flex-1 cursor-pointer rounded-[6px] border-0 bg-transparent px-3.5 py-1.5 text-center text-sm font-medium whitespace-nowrap text-brand-ink no-underline transition-colors hover:bg-brand-soft sm:flex-none; }
+  .tabs [aria-current="page"], .segmented [aria-current="page"] { @apply bg-surface font-semibold text-ink hover:bg-surface; box-shadow: 0 0 0 .5px rgb(0 0 0 / .1), 0 1px 2px rgb(0 0 0 / .12); }
 
   /* ---- the hero card at the top of Home ---- */
   .hero { @apply relative isolate overflow-hidden rounded-[14px] p-5 text-white shadow-card md:p-7;
@@ -180,8 +182,8 @@
   .btn.small svg { @apply size-4; }
   .btns { @apply flex flex-wrap items-center gap-2; }
   .seg { @apply inline-grid auto-cols-fr grid-flow-col rounded-[8px] bg-[var(--select)] p-[2px]; }
-  .seg button { @apply grid cursor-pointer place-items-center rounded-[6px] border-0 bg-transparent px-3 py-1.5 text-sm font-medium text-ink/80 transition-colors hover:text-ink; }
-  .seg button[aria-pressed="true"] { @apply bg-surface text-ink; box-shadow: 0 0 0 .5px rgb(0 0 0 / .1), 0 1px 2px rgb(0 0 0 / .12); }
+  .seg button { @apply grid cursor-pointer place-items-center rounded-[6px] border-0 bg-transparent px-3 py-1.5 text-sm font-medium text-brand-ink transition-colors hover:bg-brand-soft; }
+  .seg button[aria-pressed="true"] { @apply bg-surface font-semibold text-ink hover:bg-surface; box-shadow: 0 0 0 .5px rgb(0 0 0 / .1), 0 1px 2px rgb(0 0 0 / .12); }
 
   /* ---- dialog (a bottom sheet on phones) ---- */
   dialog.sheet { @apply m-auto w-full max-w-[min(520px,100vw)] border-0 bg-transparent p-0 text-ink max-md:mb-0 max-md:max-w-full; }
