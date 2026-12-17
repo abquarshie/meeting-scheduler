@@ -1154,3 +1154,15 @@ def test_what_would_you_say_is_for_elders_and_servants_only(core):
     chosen = {picks[i][0] for i in range(len(both)) if both[i]["role"] == "What Would You Say"}
     assert chosen == {ids["Elder Ato"], ids["Servant Yaw"]}
     assert all(picks[i][1] is None for i in range(len(both)))
+
+
+def test_a_stored_workbook_part_loses_its_old_assistant(core):
+    """A workbook read while Mɛni Obaakɛɛ? was a student part stored it with
+    an assistant; the week built from it now has none, in either hall."""
+    old = {**core.make_slot("Mɛni Obaakɛɛ?", "Initial Presentation", "Ministry", 6, 4)}
+    assert old["needs_assistant"]
+    core.save_workbook({"Week 1": {"parts": [old], "songs": [], "gaps": []}}, "old.pdf")
+    parts = core.load_workbook()[0]["Week 1"]["parts"]
+    slots = core.apply_aux(core.build_midweek_slots(parts), True)
+    ours = [s for s in slots if s["title"] == "Mɛni Obaakɛɛ?"]
+    assert len(ours) == 2 and all(s["role"] == "What Would You Say" and not s["needs_assistant"] for s in ours)
