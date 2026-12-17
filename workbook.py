@@ -9,7 +9,7 @@ import unicodedata
 import pypdf
 import streamlit as st
 
-from constants import MIDWEEK, STUDENT_ROLES, WEEKDAYS
+from constants import APPOINTED_ROLES, MIDWEEK, STUDENT_ROLES, WEEKDAYS
 from db import get_conn, get_setting, is_no_meeting, log_change, saved_meetings, schema
 from utils import infer_role, make_slot, nfc, role_matched
 
@@ -64,7 +64,7 @@ def _classify(part_no, title, minutes, section):
         role = "Bible Study Conductor" if is_cbs else "Living Part"
     elif section == "Ministry":
         role = infer_role(title, "Ministry")
-        if role not in STUDENT_ROLES:
+        if role not in STUDENT_ROLES and role not in APPOINTED_ROLES:
             role = "Student Talk" if "talk" in title.lower() else "Initial Presentation"
     else:
         role = None
@@ -538,7 +538,14 @@ def _workbook(schema_name):
             "SELECT label, data FROM workbook_weeks ORDER BY position").fetchall()
         name = conn.execute(
             "SELECT value FROM settings WHERE key = 'workbook_file'").fetchone()
-    return {label: json.loads(data) for label, data in rows}, (name[0] if name else "")
+    weeks = {label: json.loads(data) for label, data in rows}
+    # a workbook read before "Mɛni Obaakɛɛ?" had its own role kept it as a
+    # student part; give it the right one
+    for week in weeks.values():
+        for part in week.get("parts") or []:
+            if isinstance(part, dict) and infer_role(part.get("title", "")) in APPOINTED_ROLES:
+                part["role"] = infer_role(part["title"])
+    return weeks, (name[0] if name else "")
 
 
 def load_workbook():

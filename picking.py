@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 import re
 
-from constants import (GROUP_TAGS, HARDER_STUDENT_ROLES, MIDWEEK, ROLES,
+from constants import (APPOINTED_ROLES, GROUP_TAGS, HARDER_STUDENT_ROLES, MIDWEEK, PRAYER, ROLES,
                        ROTATING_STUDENT_ROLES, SISTER_ROLES)
 from db import (
     get_outgoing_on,
@@ -55,6 +55,8 @@ def eligible_ids(role, students, away=frozenset(), suspended=frozenset()):
     mask = active["privilege_list"].apply(lambda p: role in p)
     if role not in SISTER_ROLES:
         mask &= active["gender"] == "Brother"
+    if role in APPOINTED_ROLES:            # elders and ministerial servants only
+        mask &= active["appointed"]
     return active[mask]["id"].tolist()
 
 
@@ -232,9 +234,17 @@ def suggest_assignments(slots, students, away, meeting_date, skip=None, reasons=
     Assistants follow the same rules, and two people set on the People page
     not to be paired are not put together.
 
+    Prayers sit outside the one-part-a-week rules: a prayer never keeps a
+    brother from another part, in this meeting or nearby weeks, and another
+    part never keeps him from a prayer. Prayers are filled last and go to a
+    brother with no other part in this meeting when there is one; the
+    opening and closing prayers always go to two different brothers. They
+    still count (lightly) toward fairness.
+
     reasons, if given, is filled with {slot: "why this person"}.
     """
-    used = set()
+    used = set()        # people with a part (not a prayer) in this meeting
+    prayed = set()      # people with a prayer in this meeting
     last_any = last_assignment_dates(meeting_date)
     student_before = last_student_part_dates(meeting_date)
     student_after = next_student_part_dates(meeting_date)
@@ -244,7 +254,9 @@ def suggest_assignments(slots, students, away, meeting_date, skip=None, reasons=
     points = part_points(since, when, meeting_date) if when else {}
     last_kind = last_student_roles(meeting_date)
     apart = never_pairs()
-    near = nearby_assignments(meeting_date)
+    # a prayer elsewhere doesn't count as another part that week
+    near = {p for p, items in nearby_assignments(meeting_date).items()
+            if any(what != PRAYER for _, what in items)}
     limits = monthly_limits()
     this_month = {}
     if limits and when:
@@ -261,12 +273,17 @@ def suggest_assignments(slots, students, away, meeting_date, skip=None, reasons=
 
     def narrow(ids, rested, role=None):
         """Apply the soft rules, loosening from the last; return (ids, dropped)."""
-        rules = [("over_limit", lambda p: not over_limit(p)),
-                 ("rest", rested),
-                 ("near", lambda p: p not in near),
-                 ("easy", lambda p: role not in HARDER_STUDENT_ROLES or "New student" not in tags.get(p, [])),
-                 ("rotate", lambda p: role not in ROTATING_STUDENT_ROLES or "Child" in tags.get(p, [])
-                  or last_kind.get(p) != role)]
+        if role == PRAYER:
+            rules = [("over_limit", lambda p: not over_limit(p)),
+                     ("rest", rested),
+                     ("free", lambda p: p not in used)]
+        else:
+            rules = [("over_limit", lambda p: not over_limit(p)),
+                     ("rest", rested),
+                     ("near", lambda p: p not in near),
+                     ("easy", lambda p: role not in HARDER_STUDENT_ROLES or "New student" not in tags.get(p, [])),
+                     ("rotate", lambda p: role not in ROTATING_STUDENT_ROLES or "Child" in tags.get(p, [])
+                      or last_kind.get(p) != role)]
         for keep in range(len(rules), -1, -1):
             left = [p for p in ids if all(r(p) for _, r in rules[:keep])]
             if left:
@@ -282,12 +299,14 @@ def suggest_assignments(slots, students, away, meeting_date, skip=None, reasons=
         picks[i] = None
         for pid in (pair if isinstance(pair, (tuple, list)) else (pair,)):
             if pid is not None:
-                used.add(pid)
+                (prayed if slots[i]["role"] == PRAYER else used).add(pid)
     # most constrained first; parts a visitor can take (the public talk) last,
-    # since a guest can fill them and a brother can't be borrowed back
+    # since a guest can fill them and a brother can't be borrowed back; prayers
+    # after everything, so they can go to whoever is still free
     order = sorted(
         (i for i in range(len(slots)) if i not in (skip or {})),
-        key=lambda i: (bool(slots[i].get("allow_visitor")),
+        key=lambda i: (slots[i]["role"] == PRAYER,
+                       bool(slots[i].get("allow_visitor")),
                        len(eligible_ids(slots[i]["role"], students, away))))
 
     fam = dict(zip(students["id"], students["family"]))
@@ -296,8 +315,9 @@ def suggest_assignments(slots, students, away, meeting_date, skip=None, reasons=
         slot = slots[i]
         role_dates = last_role_dates(slot["role"], meeting_date)
         role_after = next_role_dates(slot["role"], meeting_date)
+        taken = prayed if slot["role"] == PRAYER else used
         ids = [p for p in eligible_ids(slot["role"], students, away)
-               if p not in used]
+               if p not in taken]
         if not ids:
             picks[i] = (None, None)
             continue
@@ -305,15 +325,18 @@ def suggest_assignments(slots, students, away, meeting_date, skip=None, reasons=
             ids, dropped = narrow(ids, lambda p: not held_close(student_before, student_after, p, meeting_date),
                                   slot["role"])
         else:
-            ids, dropped = narrow(ids, lambda p: not held_close(role_dates, role_after, p, meeting_date))
+            ids, dropped = narrow(ids, lambda p: not held_close(role_dates, role_after, p, meeting_date),
+                                  slot["role"])
         ids.sort(key=lambda p: (points.get(p, 0), counts.get(p, 0), role_dates.get(p) or "", last_any.get(p) or ""))
         sid = ids[0]
-        used.add(sid)
+        (prayed if slot["role"] == PRAYER else used).add(sid)
         n = counts.get(sid, 0)
         bits = [f"{n} part{'' if n == 1 else 's'} in 2 months"
                 + (f" ({points.get(sid, 0)} point{'' if points.get(sid, 0) == 1 else 's'})" if n else "")]
         last = role_dates.get(sid)
         bits.append(f"last had this part {_weeks_ago(last, meeting_date)}" if last else "hasn't had this part yet")
+        if "free" in dropped:
+            bits.append("everyone free already has a part in this meeting")
         if "near" in dropped:
             bits.append("everyone free has another part within a week")
         if "rest" in dropped:
@@ -421,10 +444,16 @@ def assignment_issues(slots, picks, students, meeting_date, meeting_type,
 
     for pid, where in usage.items():
         where = sorted(set(where))
-        if len(where) > 1:
-            add("warning", where,
-                f"{names.get(pid, '?')} has {len(where)} parts in this meeting: "
-                + ", ".join(slot_label(slots[i]) for i in where) + ".")
+        # a prayer alongside another part is fine; two prayers, or two
+        # other parts, are not
+        prayers = [i for i in where if slots[i]["role"] == PRAYER]
+        parts = [i for i in where if slots[i]["role"] != PRAYER]
+        if len(prayers) > 1:
+            add("warning", prayers, f"{names.get(pid, '?')} has both prayers in this meeting.")
+        if len(parts) > 1:
+            add("warning", parts,
+                f"{names.get(pid, '?')} has {len(parts)} parts in this meeting: "
+                + ", ".join(slot_label(slots[i]) for i in parts) + ".")
         if pid in suspended:
             add("warning", where, f"{names.get(pid, '?')} is suspended but "
                                   "still assigned.")
@@ -464,8 +493,11 @@ def assignment_issues(slots, picks, students, meeting_date, meeting_type,
 
     if other_meeting:
         other_type, other_people = other_meeting
+        # other_people leaves out prayers there; leave them out here too
         for pid in set(usage) & set(other_people):
-            add("warning", usage[pid], f"{names.get(pid, '?')} also has a part "
-                                       f"in the {other_type} on this date.")
+            where = [i for i in usage[pid] if slots[i]["role"] != PRAYER]
+            if where:
+                add("warning", where, f"{names.get(pid, '?')} also has a part "
+                                      f"in the {other_type} on this date.")
     return issues
 

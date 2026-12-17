@@ -4,6 +4,7 @@ from datetime import date, datetime, timedelta
 import unicodedata
 
 from constants import (
+    APPOINTED_ROLES,
     ASSISTANT_ROLES,
     AUX_HALL,
     AVAILABLE,
@@ -59,7 +60,7 @@ GA_ROLE_WORDS = [
     ("ŋmalɛi", "Spiritual Gems"),                     # Pɛimɔ Ŋmalɛi Lɛ Amli Jogbaŋŋ
     ("sanegbaa shishi", "Initial Presentation"),      # Kɛ́ Oyaaje Sanegbaa Shishi
     ("oyaatsa", "Initial Presentation"),              # Kɛ́ Oyaatsa Nɔ — following up
-    ("obaakɛɛ", "Initial Presentation"),              # Mɛni Obaakɛɛ?
+    ("obaakɛɛ", "What Would You Say"),                # Mɛni Obaakɛɛ? (elders, servants)
     ("kaselɔi", "Making Disciples"),                  # Kɛ́ Oofee Mɛi Kaselɔi
     ("gbalamɔ ohemɔkɛyeli", "Explaining Beliefs"),
 ]
@@ -70,7 +71,7 @@ GA_ROLE_WORDS = [
 EN_ROLE_WORDS = (
     "chairman", "prayer", "watchtower", "public talk", "reader", "bible study",
     "conductor", "bible reading", "gems", "treasures", "living", "disciple",
-    "explaining", "belief", "presentation", "conversation", "following up", "talk",
+    "explaining", "belief", "what would you say", "presentation", "conversation", "following up", "talk",
 )
 
 
@@ -113,6 +114,8 @@ def infer_role(title, section=None):
         return "Living Part"
     if "disciple" in t:
         return "Making Disciples"
+    if "what would you say" in t:
+        return "What Would You Say"
     if "explaining" in t or "belief" in t:
         return "Explaining Beliefs"
     if "presentation" in t or "conversation" in t or "following up" in t:
@@ -131,7 +134,7 @@ def default_section(role, meeting_type=MIDWEEK):
         return "Opening"
     if role in ("Treasures Talk", "Spiritual Gems", "Bible Reading"):
         return "Treasures"
-    if role in STUDENT_ROLES:
+    if role in STUDENT_ROLES or role in APPOINTED_ROLES:
         return "Ministry"
     return "Living"
 
@@ -279,7 +282,7 @@ def apply_aux(slots, aux_on):
         if s["role"] == "Chairman":
             out.append(make_slot("Auxiliary Classroom Counselor",
                                  "Aux Classroom Counselor", s["section"]))
-        if s["student_part"]:
+        if s["student_part"] or s["role"] in APPOINTED_ROLES:   # held in both halls
             out.append(make_slot(s["title"], s["role"], s["section"],
                                  s["part_no"], s.get("minutes"), hall=AUX_HALL))
     return out

@@ -13,8 +13,11 @@ export const APPOINTMENTS = ["Elder", "Ministerial servant"] as const;
 export const PRIVILEGES = [
   "Chairman", "Prayer", "Treasures Talk", "Spiritual Gems", "Bible Reading", "Initial Presentation",
   "Making Disciples", "Explaining Beliefs", "Student Talk", "Living Part", "Bible Study Conductor", "Reader",
-  "Aux Classroom Counselor", "Weekend Chairman", "Public Talk", "Watchtower Reader",
+  "Aux Classroom Counselor", "Weekend Chairman", "Public Talk", "Watchtower Reader", "What Would You Say",
 ] as const;
+// Privileges only an elder or ministerial servant can hold (Python: APPOINTED_ROLES).
+// "What Would You Say" is the field-ministry discussion (Ga: "Mɛni Obaakɛɛ?"), with no assistant.
+export const APPOINTED_ROLES: readonly string[] = ["What Would You Say"];
 export const ROLES = PRIVILEGES;
 
 export const LANGUAGES = ["English", "Ga"] as const;

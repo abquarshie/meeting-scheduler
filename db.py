@@ -12,6 +12,8 @@ import psycopg
 import streamlit as st
 
 from constants import (
+    APPOINTED_ROLES,
+    APPOINTMENTS,
     ASSIST_POINTS,
     EVENT_KINDS,
     EVENT_NAMES,
@@ -487,6 +489,8 @@ def _students(schema_name):
     df["privilege_list"] = df["privileges"].apply(lambda v: parse_privileges(text(v)))
     df["group_list"] = df["groups"].apply(
         lambda v: [g.strip() for g in text(v).split(",") if g.strip() in GROUPS])
+    df["appointed"] = df["groups"].apply(
+        lambda v: any(g.strip() in APPOINTMENTS for g in text(v).split(",")))
     df["family"] = pd.Series([nfc(text(v)) or None for v in df["family"]],
                              index=df.index, dtype=object)
     return df
@@ -786,6 +790,8 @@ def load_schedule(meeting_date, meeting_type, schedules_df=None):
     slots, picks, visitors, visitor_congregations = [], {}, {}, {}
     for _, r in rows.iterrows():
         role = r["role"] or infer_role(r["part_name"])
+        if infer_role(r["part_name"]) in APPOINTED_ROLES:   # saved before it had its own role
+            role = infer_role(r["part_name"])
         part_no = int(r["part_no"]) if pd.notna(r["part_no"]) else None
         minutes = int(r["minutes"]) if pd.notna(r["minutes"]) else None
         section = r["section"] or default_section(role, meeting_type)

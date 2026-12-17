@@ -37,9 +37,17 @@ PRIVILEGES = [
     "Weekend Chairman",
     "Public Talk",
     "Watchtower Reader",
+    "What Would You Say",
 ]
+# The prayer sits outside the one-part-a-week rules (picking.py).
+PRAYER = "Prayer"
 # Each part (role) is taken by people holding the privilege of the same name,
 # so the two lists are one. Every part is for brothers only, apart from these.
+# Parts only an elder or a ministerial servant (People page) may take, on top
+# of the ticked privilege. "What Would You Say" is the field-ministry
+# discussion (Ga: "Mɛni Obaakɛɛ?"): no assistant, held in both halls.
+APPOINTMENTS = ["Elder", "Ministerial servant"]
+APPOINTED_ROLES = ("What Would You Say",)
 ROLES = PRIVILEGES
 SISTER_ROLES = {"Initial Presentation", "Making Disciples", "Explaining Beliefs"}
 # Weeks with no regular meetings. Each shows a label wherever the week
@@ -66,7 +74,7 @@ PART_POINTS = {
     "Public Talk": 3, "Weekend Chairman": 2, "Spiritual Gems": 2, "Bible Reading": 2,
     "Initial Presentation": 2, "Making Disciples": 2, "Explaining Beliefs": 2,
     "Student Talk": 2, "Reader": 2, "Watchtower Reader": 2, "Aux Classroom Counselor": 2,
-    "Prayer": 1,
+    "What Would You Say": 2, "Prayer": 1,
 }
 ASSIST_POINTS = 1
 # The field-ministry parts a student takes turns through, so nobody (children
