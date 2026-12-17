@@ -6,11 +6,12 @@ const fold = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "").replace(/�
 
 /** A person list with a search box: looks like a dropdown; opened, a small search field narrows the names as you
  *  type. Enter takes the first (or highlighted) match, Escape closes, arrows move. */
-export function PersonPicker({ value, ids, label, name, onChange, ariaLabel, none = "— Unassigned —", search = "Search…" }: {
+export function PersonPicker({ value, ids, label, name, onChange, ariaLabel, none = "— Unassigned —", search = "Search…",
+  empty = "No one matches" }: {
   value: number | null; ids: number[]; label: (id: number) => string; onChange: (id: number | null) => void;
   /** what the search looks in: the person's name, not the notes after it */
   name?: (id: number) => string;
-  ariaLabel: string; none?: string; search?: string;
+  ariaLabel: string; none?: string; search?: string; empty?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
@@ -67,7 +68,7 @@ export function PersonPicker({ value, ids, label, name, onChange, ariaLabel, non
                 {id === null ? none : label(id)}
               </li>
             ))}
-            {!rows.length ? <li className="px-2.5 py-1.5 text-sm text-muted">No one matches</li> : null}
+            {!rows.length ? <li className="px-2.5 py-1.5 text-sm text-muted">{empty}</li> : null}
           </ul>
         </div>
       ) : null}
