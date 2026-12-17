@@ -1191,7 +1191,7 @@ def test_local_needs_is_for_elders_only(core):
 
 def test_a_weekday_memorial_takes_the_midweek_meeting_only(core, people):
     """The Memorial on a Thursday: that week's midweek meeting is cleared and
-    shows "Kaimɔ Be"; the weekend meeting that week stays."""
+    shows "Kaimɔ Otsi"; the weekend meeting that week stays."""
     names = dict(zip(core.get_students()["id"], core.get_students()["name"]))
     mid = core.build_midweek_slots(core.default_midweek_parts())
     wk = core.default_weekend_slots()
@@ -1202,13 +1202,13 @@ def test_a_weekday_memorial_takes_the_midweek_meeting_only(core, people):
     assert cleared == [("2027-03-17", core.MIDWEEK)]
     assert sorted(set(core.get_schedules()["meeting_date"])) == ["2027-03-21"]
     assert core.event_for("2027-03-17") == "memorial"
-    assert core.event_label("2027-03-17", "Ga") == "Kaimɔ Be"
+    assert core.event_label("2027-03-17", "Ga") == "Kaimɔ Otsi"
     assert core.event_for("2027-03-21") is None and not core.memorial_weekend("2027-03-21")
     assert core.event_weeks() == {"2027-03-15": "memorial"}
     assert core.event_weeks(core.WEEKEND) == {}
     assert core.week_event("2027-03-15") is None              # the week as a whole goes on
     text = core.week_overview_text(core.get_schedules(), "2027-03-15", "Ga")
-    assert "Kaimɔ Be" in text and "Kofi Mensah" in text      # the weekend still listed
+    assert "Kaimɔ Otsi" in text and "Kofi Mensah" in text      # the weekend still listed
 
 
 def test_a_weekend_memorial_replaces_the_public_talk(core, people):

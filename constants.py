@@ -226,7 +226,7 @@ TRANSLATIONS = {
         "weekend_meeting": "Otsi Naagbee Kpee",
         "event_assembly": "Kpokpaa Nɔ Kpee Otsi",
         "event_convention": "Kpokpaa wulu Nɔ Kpee Otsi",
-        "event_memorial": "Kaimɔ Be",
+        "event_memorial": "Kaimɔ Otsi",
         "memorial_talk": "Kaimɔ Wiemɔ",
     },
 }
