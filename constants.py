@@ -48,7 +48,14 @@ PRAYER = "Prayer"
 # discussion (Ga: "Mɛni Obaakɛɛ?"): no assistant, held in both halls.
 APPOINTMENTS = ["Elder", "Ministerial servant"]
 APPOINTED_ROLES = ("What Would You Say",)
-ROLES = PRIVILEGES
+# Parts for elders only, with no privilege to tick: every active elder (People
+# page) may take them. "Local Needs" (Ga: "Asafoŋ Hiamɔ Nii") is a Living as
+# Christians part.
+ELDER_ROLES = ("Local Needs",)
+# Roles recognised from a part's title, so a workbook or week saved before the
+# role existed picks it up.
+TITLED_ROLES = APPOINTED_ROLES + ELDER_ROLES
+ROLES = PRIVILEGES + list(ELDER_ROLES)
 SISTER_ROLES = {"Initial Presentation", "Making Disciples", "Explaining Beliefs"}
 # Weeks with no regular meetings. Each shows a label wherever the week
 # appears, in the language of the page or printout: TRANSLATIONS["event_…"].
@@ -74,7 +81,7 @@ PART_POINTS = {
     "Public Talk": 3, "Weekend Chairman": 2, "Spiritual Gems": 2, "Bible Reading": 2,
     "Initial Presentation": 2, "Making Disciples": 2, "Explaining Beliefs": 2,
     "Student Talk": 2, "Reader": 2, "Watchtower Reader": 2, "Aux Classroom Counselor": 2,
-    "What Would You Say": 2, "Prayer": 1,
+    "What Would You Say": 2, "Local Needs": 3, "Prayer": 1,
 }
 ASSIST_POINTS = 1
 # The field-ministry parts a student takes turns through, so nobody (children

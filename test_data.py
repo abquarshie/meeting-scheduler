@@ -1166,3 +1166,24 @@ def test_a_stored_workbook_part_loses_its_old_assistant(core):
     slots = core.apply_aux(core.build_midweek_slots(parts), True)
     ours = [s for s in slots if s["title"] == "Mɛni Obaakɛɛ?"]
     assert len(ours) == 2 and all(s["role"] == "What Would You Say" and not s["needs_assistant"] for s in ours)
+
+
+def test_local_needs_is_for_elders_only(core):
+    """Local Needs ("Asafoŋ Hiamɔ Nii") goes to an elder, with no privilege to
+    tick; a ministerial servant or a brother with Living Part doesn't qualify."""
+    core.add_student("Elder Ato", "Brother", [], groups=["Elder"])
+    core.add_student("Servant Yaw", "Brother", ["Living Part"], groups=["Ministerial servant"])
+    core.add_student("Kwesi", "Brother", ["Living Part"])
+    ids = _ids(core)
+    assert core.infer_role("Asafoŋ Hiamɔ Nii", "Living") == "Local Needs"
+    assert core.infer_role("Local Needs", "Living") == "Local Needs"
+    assert core.eligible_ids("Local Needs", core.get_students()) == [ids["Elder Ato"]]
+
+    # a workbook stored when it was a Living Part is read with the new role
+    old = core.make_slot("Asafoŋ Hiamɔ Nii", "Living Part", "Living", 10, 5)
+    core.save_workbook({"Week 1": {"parts": [old], "songs": [], "gaps": []}}, "old.pdf")
+    slots = core.build_midweek_slots(core.load_workbook()[0]["Week 1"]["parts"])
+    slot = next(s for s in slots if s["title"] == "Asafoŋ Hiamɔ Nii")
+    assert slot["role"] == "Local Needs"
+    picks = core.suggest_assignments([slot], core.get_students(), set(), "2027-06-16")
+    assert picks[0][0] == ids["Elder Ato"]

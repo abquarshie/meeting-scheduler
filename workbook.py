@@ -9,7 +9,7 @@ import unicodedata
 import pypdf
 import streamlit as st
 
-from constants import APPOINTED_ROLES, MIDWEEK, STUDENT_ROLES, WEEKDAYS
+from constants import APPOINTED_ROLES, ELDER_ROLES, MIDWEEK, STUDENT_ROLES, TITLED_ROLES, WEEKDAYS
 from db import get_conn, get_setting, is_no_meeting, log_change, saved_meetings, schema
 from utils import infer_role, make_slot, nfc, role_matched
 
@@ -62,6 +62,8 @@ def _classify(part_no, title, minutes, section):
     elif section == "Living":
         is_cbs = "bible study" in title.lower() or (minutes or 0) >= 30
         role = "Bible Study Conductor" if is_cbs else "Living Part"
+        if infer_role(title, "Living") in ELDER_ROLES:
+            role = infer_role(title, "Living")
     elif section == "Ministry":
         role = infer_role(title, "Ministry")
         if role not in STUDENT_ROLES and role not in APPOINTED_ROLES:
@@ -543,7 +545,7 @@ def _workbook(schema_name):
     # student part; give it the right one
     for week in weeks.values():
         for part in week.get("parts") or []:
-            if isinstance(part, dict) and infer_role(part.get("title", "")) in APPOINTED_ROLES:
+            if isinstance(part, dict) and infer_role(part.get("title", "")) in TITLED_ROLES:
                 part.update(role=infer_role(part["title"]), student_part=False, needs_assistant=False)
     return weeks, (name[0] if name else "")
 

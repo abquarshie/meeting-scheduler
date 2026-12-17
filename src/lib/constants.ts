@@ -18,7 +18,9 @@ export const PRIVILEGES = [
 // Privileges only an elder or ministerial servant can hold (Python: APPOINTED_ROLES).
 // "What Would You Say" is the field-ministry discussion (Ga: "Mɛni Obaakɛɛ?"), with no assistant.
 export const APPOINTED_ROLES: readonly string[] = ["What Would You Say"];
-export const ROLES = PRIVILEGES;
+// For elders only, with no privilege to tick (Python: ELDER_ROLES). "Local Needs" is Ga "Asafoŋ Hiamɔ Nii".
+export const ELDER_ROLES = ["Local Needs"] as const;
+export const ROLES = [...PRIVILEGES, ...ELDER_ROLES];
 
 export const LANGUAGES = ["English", "Ga"] as const;
 export type Language = (typeof LANGUAGES)[number];

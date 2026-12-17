@@ -5,6 +5,12 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 12, date: "2026-12-17", title: "Local Needs for elders",
+    items: [
+      "Local Needs (Asafoŋ Hiamɔ Nii) is now a part of its own and goes only to elders. Mark them as Elder on People; there's nothing else to tick.",
+    ],
+  },
+  {
     id: 11, date: "2026-12-17", title: "Partners in the calendar",
     items: [
       "In the calendar link, a student's part now shows their assistant in the title, e.g. \"Making Disciples, with Esi Mensah\", as the assistant's already showed the student.",

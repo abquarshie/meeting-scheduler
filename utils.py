@@ -56,6 +56,7 @@ def parse_privileges(value):
 # through to the section default, making every ministry part the same role.
 GA_ROLE_WORDS = [
     ("biblia kanem", "Bible Reading"),
+    ("hiamɔ nii", "Local Needs"),                     # Asafoŋ Hiamɔ Nii (elders)
     ("biblia nikasem", "Bible Study Conductor"),      # Asafoŋ Biblia Nikasemɔ
     ("ŋmalɛi", "Spiritual Gems"),                     # Pɛimɔ Ŋmalɛi Lɛ Amli Jogbaŋŋ
     ("sanegbaa shishi", "Initial Presentation"),      # Kɛ́ Oyaaje Sanegbaa Shishi
@@ -69,7 +70,7 @@ GA_ROLE_WORDS = [
 # English words infer_role() keys on, kept beside the Ga list so a caller can
 # ask whether a title actually named a part type or merely fell through.
 EN_ROLE_WORDS = (
-    "chairman", "prayer", "watchtower", "public talk", "reader", "bible study",
+    "chairman", "local needs", "prayer", "watchtower", "public talk", "reader", "bible study",
     "conductor", "bible reading", "gems", "treasures", "living", "disciple",
     "explaining", "belief", "what would you say", "presentation", "conversation", "following up", "talk",
 )
@@ -94,6 +95,8 @@ def infer_role(title, section=None):
         return "Student Talk"
     if "chairman" in t:
         return "Chairman"
+    if "local needs" in t:
+        return "Local Needs"
     if "prayer" in t:
         return "Prayer"
     if "watchtower" in t:
