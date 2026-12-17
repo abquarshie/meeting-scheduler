@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { removeEventWeek, removeTemplate, saveMeetingDays, savePrinting, saveRotation } from "@/actions/settings";
+import { removeEventWeek, removeTemplate, saveMeetingDays, saveMonthLimits, savePrinting, saveRotation } from "@/actions/settings";
 import { Icon } from "@/components/icons";
 import { MarkEventWeek } from "@/components/MarkEventWeek";
 import { download, pyUpload } from "@/components/py";
@@ -106,14 +106,16 @@ export function Backup() {
 }
 
 /** The congregation's own details: the few settings most people ever change. */
-export function Settings({ congregation, useAux, gaConvert, midweek, weekend, gap, events }: {
+export function Settings({ congregation, useAux, gaConvert, midweek, weekend, gap, limits, events }: {
   congregation: string; useAux: boolean; gaConvert: boolean; midweek: string; weekend: string; gap: number;
+  limits: [number, number];
   events: { id: number; text: string }[];
 }) {
   const [busy, act] = useAct();
   const [p, setP] = useState({ congregation, useAux, gaConvert });
   const [days, setDays] = useState({ midweek, weekend });
   const [rest, setRest] = useState(gap);
+  const [most, setMost] = useState(limits);
   return (
     <>
       <form className="card form" onSubmit={(e) => {
@@ -138,6 +140,21 @@ export function Settings({ congregation, useAux, gaConvert, midweek, weekend, ga
         <label className="check"><input type="checkbox" checked={p.useAux} onChange={(e) => setP({ ...p, useAux: e.target.checked })} />
           Auxiliary classroom in use (any week can still differ)</label>
         <button className="btn primary w-fit" disabled={busy}>Save</button>
+      </form>
+      <form className="card form" onSubmit={(e) => { e.preventDefault(); act(() => saveMonthLimits(most[0], most[1])); }}>
+        <h2 className="m-0 text-base font-semibold">Parts a month</h2>
+        <div className="caption mt-0">The most parts each person gets in a month, prayers left out. Assisting counts as a part.
+          Nobody gets the same part twice in a month. Suggest only goes past these when nobody else is free, and Edit a
+          week shows each person&apos;s count, for example &quot;3 of 4 in June&quot;. A limit set on someone&apos;s People page wins.</div>
+        <div className="row2">
+          <label className="field"><span>Elders and ministerial servants</span>
+            <input type="number" className="input" min={1} max={10} value={most[0]} onChange={(e) => setMost([Number(e.target.value), most[1]])} />
+          </label>
+          <label className="field"><span>Everyone else</span>
+            <input type="number" className="input" min={1} max={10} value={most[1]} onChange={(e) => setMost([most[0], Number(e.target.value)])} />
+          </label>
+        </div>
+        <button className="btn w-fit" disabled={busy}>Save</button>
       </form>
       <details className="card" open={events.length > 0}>
         <summary>Assemblies, conventions &amp; the Memorial{events.length ? ` (${events.length})` : ""}</summary>

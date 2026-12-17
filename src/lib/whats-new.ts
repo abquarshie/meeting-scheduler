@@ -5,6 +5,16 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 15, date: "2026-12-17", title: "Parts a month, and a search box when assigning",
+    items: [
+      "Every part counts the same, and assisting counts as a part. Prayers don't count.",
+      "Elders and ministerial servants get up to 4 parts a month, and everyone else 1. Suggest only goes past that when nobody else is free. You can change both numbers in Settings → Parts a month.",
+      "Nobody gets the same part twice in a month, unless nobody else is free.",
+      "In Edit a week, each name shows its count for the month, for example \"3 of 4 in June\", and \"full\" once the limit is reached. A warning appears if someone goes over.",
+      "Each person list has a search box: open it and type part of a name.",
+    ],
+  },
+  {
     id: 14, date: "2026-12-17", title: "Old data cleared on its own",
     items: [
       "Once a day the app clears what it no longer needs: change-log entries older than six months, meetings older than a year, and away dates and outgoing talks that have passed.",

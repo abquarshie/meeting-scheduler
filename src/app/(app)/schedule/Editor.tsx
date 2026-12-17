@@ -2,6 +2,7 @@
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
+import { PersonPicker } from "@/components/PersonPicker";
 import { py } from "@/components/py";
 import { Confirm } from "@/components/Sheet";
 import { Bar, Note } from "@/components/ui";
@@ -409,11 +410,8 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
             ))}
           </div>
         ) : null}
-        <select className="input" aria-label={s.title || data!.slotLabels[i]} value={p.sid ?? ""}
-          onChange={(e) => setPick(i, { sid: e.target.value ? Number(e.target.value) : null })}>
-          <option value="">— Unassigned —</option>
-          {ids.map((id) => <option key={id} value={id}>{opt.labels[id] ?? people[id]?.name}</option>)}
-        </select>
+        <PersonPicker ariaLabel={s.title || data!.slotLabels[i]} value={p.sid} ids={ids}
+          label={(id) => opt.labels[id] ?? people[id]?.name ?? ""} name={(id) => people[id]?.name ?? ""} onChange={(sid) => setPick(i, { sid })} />
         {gone ? <div className="msg hint">{people[p.sid!]?.name ?? "This person"} is no longer available. Choose someone else.</div> : null}
       </div>
     );
@@ -428,11 +426,8 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
         {main}
         <div className="grid gap-1.5 self-end">
           <span className="slot-title sm:hidden">Assistant</span>
-          <select className="input" aria-label={`Assistant for ${s.title || data!.slotLabels[i]}`} value={p.aid ?? ""}
-            onChange={(e) => setPick(i, { aid: e.target.value ? Number(e.target.value) : null })}>
-            <option value="">— Unassigned —</option>
-            {pool.map((id) => <option key={id} value={id}>{data!.assistantLabels[id] ?? people[id]?.name}</option>)}
-          </select>
+          <PersonPicker ariaLabel={`Assistant for ${s.title || data!.slotLabels[i]}`} value={p.aid} ids={pool}
+            label={(id) => data!.assistantLabels[id] ?? people[id]?.name ?? ""} name={(id) => people[id]?.name ?? ""} onChange={(aid) => setPick(i, { aid })} />
         </div>
       </div>
     );

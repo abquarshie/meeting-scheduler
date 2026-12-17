@@ -962,13 +962,13 @@ def _chair_only(core):
 def test_fewest_parts_lately_goes_first(core, people):
     """Waiting longest for this part used to decide alone, so someone busy with
     other parts was still 'next' for the chair."""
-    _one_part(core, "2027-06-02", "Chairman", people["Nii Tetteh"])
-    _one_part(core, "2027-05-12", "Prayer", people["Kofi Mensah"])
+    _one_part(core, "2027-05-19", "Chairman", people["Nii Tetteh"])
+    _one_part(core, "2027-05-12", "Bible Reading", people["Kofi Mensah"])
     _one_part(core, "2027-05-26", "Treasures Talk", people["Kofi Mensah"])
     why = {}
     picks = core.suggest_assignments(_chair_only(core), core.get_students(), set(), "2027-06-23",
                                      reasons=why)
-    assert picks[0][0] == people["Nii Tetteh"]          # 1 part (3 points) lately against Kofi's 2 (4 points)
+    assert picks[0][0] == people["Nii Tetteh"]          # 1 part lately against Kofi's 2
     assert "1 part in 2 months" in why[0]
 
 
@@ -985,18 +985,19 @@ def test_no_parts_two_weeks_running(core, people):
 def test_a_monthly_limit_is_kept(core, people):
     _one_part(core, "2027-02-03", "Bible Reading", people["Nii Tetteh"])
     _one_part(core, "2027-02-10", "Bible Reading", people["Nii Tetteh"])
-    _one_part(core, "2027-03-03", "Prayer", people["Kofi Mensah"])
+    _one_part(core, "2027-03-03", "Treasures Talk", people["Kofi Mensah"])
     slots = _chair_only(core)
     picks = core.suggest_assignments(slots, core.get_students(), set(), "2027-03-24")
-    assert picks[0][0] == people["Kofi Mensah"]         # fewer parts lately
-
-    core.set_setting("monthly_limits", json.dumps({str(people["Kofi Mensah"]): 1}))
-    picks = core.suggest_assignments(slots, core.get_students(), set(), "2027-03-24")
-    assert picks[0][0] == people["Nii Tetteh"]          # Kofi already has his one in March
+    assert picks[0][0] == people["Nii Tetteh"]          # Kofi already has his one part in March
 
     issues = core.assignment_issues(slots, {0: (people["Kofi Mensah"], None)}, core.get_students(),
                                     "2027-03-24", core.MIDWEEK)
-    assert any("limit set for them is 1" in x["text"] for x in issues)
+    assert any("the limit is 1" in x["text"] for x in issues)
+
+    # a limit on his People page wins over the Settings one
+    core.set_setting("monthly_limits", json.dumps({str(people["Kofi Mensah"]): 2}))
+    picks = core.suggest_assignments(slots, core.get_students(), set(), "2027-03-24")
+    assert picks[0][0] == people["Kofi Mensah"]         # fewer parts lately
 
 
 def _only(core, role):
@@ -1009,9 +1010,9 @@ def _ids(core):
     return dict(zip(df["name"], df["id"]))
 
 
-def test_parts_are_weighed(core):
-    """Two prayers are less work than one talk, so the one who prayed twice
-    is not treated as the busier of the two."""
+def test_prayers_are_not_counted(core):
+    """Every part counts the same, but prayers don't count at all, so the
+    one who prayed twice is not the busier of the two."""
     for name in ("Ato", "Kwesi"):
         core.add_student(name, "Brother", ["Chairman", "Prayer", "Treasures Talk"])
     ids = _ids(core)
@@ -1021,8 +1022,47 @@ def test_parts_are_weighed(core):
     why = {}
     picks = core.suggest_assignments(_only(core, "Chairman"), core.get_students(), set(), "2027-06-16",
                                      reasons=why)
-    assert picks[0][0] == ids["Ato"]          # 2 points against 3
-    assert "(2 points)" in why[0]
+    assert picks[0][0] == ids["Ato"]          # 0 parts against 1
+    assert "0 parts in 2 months" in why[0]
+
+
+def test_elders_and_servants_get_more_parts_a_month(core):
+    """Elders and ministerial servants may have up to 4 parts a month (Settings),
+    everyone else 1, prayers left out; then someone else goes first."""
+    core.add_student("Elder Ato", "Brother", ["Chairman", "Treasures Talk", "Spiritual Gems"], groups=["Elder"])
+    core.add_student("Kwesi", "Brother", ["Chairman", "Treasures Talk", "Spiritual Gems"])
+    ids = _ids(core)
+    students = core.get_students()
+    students = students[students["name"].isin(["Elder Ato", "Kwesi"])]
+    _one_part(core, "2027-06-02", "Treasures Talk", ids["Kwesi"])       # Kwesi's one for June
+    _one_part(core, "2027-06-02", "Prayer", ids["Elder Ato"])           # a prayer doesn't count
+    _one_part(core, "2027-06-09", "Spiritual Gems", ids["Elder Ato"])
+    _one_part(core, "2027-05-12", "Chairman", ids["Kwesi"])
+    picks = core.suggest_assignments(_only(core, "Chairman"), students, set(), "2027-06-23")
+    assert picks[0][0] == ids["Elder Ato"]       # Kwesi is at his 1; Ato has 1 of 4
+
+    core.set_setting("month_limit_appointed", "1")
+    picks = core.suggest_assignments(_only(core, "Chairman"), students, set(), "2027-06-23")
+    assert picks[0][0] == ids["Kwesi"]           # both at their limit: fewest parts lately
+    issues = core.assignment_issues(_only(core, "Chairman"), {0: (ids["Elder Ato"], None)}, core.get_students(),
+                                    "2027-06-23", core.MIDWEEK)
+    assert any("would have 2 parts in June; the limit is 1" in x["text"] for x in issues)
+
+
+def test_the_same_part_only_once_a_month(core):
+    core.add_student("Elder Ato", "Brother", ["Treasures Talk"], groups=["Elder"])
+    core.add_student("Elder Yaw", "Brother", ["Treasures Talk"], groups=["Elder"])
+    ids = _ids(core)
+    students = core.get_students()
+    students = students[students["name"].isin(["Elder Ato", "Elder Yaw"])]
+    _one_part(core, "2027-06-02", "Treasures Talk", ids["Elder Ato"])
+    for d in ("2027-04-07", "2027-04-14", "2027-04-21"):
+        _one_part(core, d, "Treasures Talk", ids["Elder Yaw"])          # busier lately
+    picks = core.suggest_assignments(_only(core, "Treasures Talk"), students, set(), "2027-06-23")
+    assert picks[0][0] == ids["Elder Yaw"]       # Ato had it already this June
+    issues = core.assignment_issues(_only(core, "Treasures Talk"), {0: (ids["Elder Ato"], None)},
+                                    core.get_students(), "2027-06-23", core.MIDWEEK)
+    assert any("already has 'Treasures Talk' in June" in x["text"] for x in issues)
 
 
 def _rotation_history(core, child=False):

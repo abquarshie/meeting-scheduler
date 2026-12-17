@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { PageHead, Tabs } from "@/components/ui";
 import { getUser } from "@/lib/auth";
 import { EVENT_TEXT, LANGUAGES } from "@/lib/constants";
-import { gapDays, getEvents, getSettings, setting, templateNames } from "@/lib/data";
+import { gapDays, getEvents, monthLimits, getSettings, setting, templateNames } from "@/lib/data";
 import { fmtDate, weekLabel } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { Backup, ChangeLog, Settings, Templates } from "./Admin";
@@ -27,6 +27,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
       <Settings congregation={setting(settings, "congregation")} useAux={setting(settings, "use_aux", "1") === "1"}
         gaConvert={setting(settings, "ga_convert", "0") === "1"} midweek={setting(settings, "midweek_day", "Wednesday")}
         weekend={setting(settings, "weekend_day", "Sunday")} gap={gapDays(settings)}
+        limits={monthLimits(settings)}
         events={events.map((e) => ({ id: e.id, text: e.kind === "memorial"
           ? `Memorial (Kaimɔ Otsi) — ${fmtDate(e.start)}`
           : `${weekLabel(e.start)} — ${EVENT_TEXT[e.kind].en} · ${EVENT_TEXT[e.kind].ga}` }))} />

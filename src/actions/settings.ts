@@ -46,6 +46,19 @@ export async function saveRotation(days: number) {
   });
 }
 
+export async function saveMonthLimits(appointed: number, others: number) {
+  return attemptFull(async (user) => {
+    const a = Math.round(Number(appointed)), o = Math.round(Number(others));
+    for (const n of [a, o]) if (!Number.isFinite(n) || n < 1 || n > 10) throw new Refusal("Use a number from 1 to 10.");
+    await prisma.$transaction(async (tx) => {
+      await setSetting("month_limit_appointed", String(a), tx);
+      await setSetting("month_limit_others", String(o), tx);
+    });
+    await logChange(user, "Parts a month changed", `elders and servants ${a}, everyone else ${o}`);
+    return ok("Saved.");
+  });
+}
+
 export async function saveLetterDetails(input: Record<string, string>) {
   return attempt(async () => {
     const keys = ["meeting_time", "hall_address", "talk_coordinator_signoff", "talk_coordinator_phone", "talk_coordinator_email"];
