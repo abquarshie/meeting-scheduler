@@ -834,6 +834,10 @@ def handle(method, path, headers, body):
         return 401, "application/json", b'{"error": "Please sign in again."}', {}
     st_shim.new_request(name)
     try:
+        db.tidy_old_data()     # at most once a day; never in the way of the request
+    except Exception:
+        traceback.print_exc()
+    try:
         payload = None
         if method == "POST" and op in JSON_OPS and op not in BODY_OPS:
             payload = json.loads((body or b"{}").decode("utf-8"))

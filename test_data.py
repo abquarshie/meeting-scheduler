@@ -1222,3 +1222,26 @@ def test_a_weekend_memorial_replaces_the_public_talk(core, people):
     assert not core.memorial_weekend("2027-03-21")
     assert core.event_weeks() == {}
     assert core.TRANSLATIONS["Ga"]["memorial_talk"] == "Kaimɔ Wiemɔ"
+
+
+def test_old_data_is_cleared_once_a_day(core, people):
+    """A year of meetings, six months of change log, and only future away
+    dates and outgoing talks are kept; the rest goes, once a day."""
+    names = dict(zip(core.get_students()["id"], core.get_students()["name"]))
+    mid = core.build_midweek_slots(core.default_midweek_parts())
+    for day in ("2025-10-01", "2026-12-16"):
+        core.save_schedule(day, core.MIDWEEK, mid, {0: (people["Kofi Mensah"], None)}, {}, names)
+    with core.get_conn() as conn:
+        conn.execute('INSERT INTO audit_log (ts, "user", action, details) VALUES (?, ?, ?, ?)',
+                     ("2026-01-01T10:00:00", "x", "old", ""))
+        conn.execute("INSERT INTO unavailable (student_id, meeting_date) VALUES (?, ?)",
+                     (people["Kofi Mensah"], "2026-12-01"))
+        conn.execute("INSERT INTO unavailable (student_id, meeting_date) VALUES (?, ?)",
+                     (people["Kofi Mensah"], "2027-01-06"))
+    gone = core.tidy_old_data("2026-12-17")
+    assert gone["meetings"] > 0 and gone["change log"] == 1 and gone["away dates"] == 1
+    assert sorted(set(core.get_schedules()["meeting_date"])) == ["2026-12-16"]
+    assert core.tidy_old_data("2026-12-17") == {}                 # once a day
+    with core.get_conn() as conn:
+        left = conn.execute("SELECT meeting_date FROM unavailable").fetchall()
+    assert [r[0] for r in left] == ["2027-01-06"]

@@ -5,6 +5,13 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 14, date: "2026-12-17", title: "Old data cleared on its own",
+    items: [
+      "Once a day the app clears what it no longer needs: change-log entries older than six months, meetings older than a year, and away dates and outgoing talks that have passed.",
+      "Download a backup (Settings → Forms & backup) if you want a copy of older meetings.",
+    ],
+  },
+  {
     id: 13, date: "2026-12-17", title: "The Memorial (Kaimɔ Otsi)",
     items: [
       "Under Settings → Assemblies, conventions & the Memorial, mark the Memorial by its date.",
