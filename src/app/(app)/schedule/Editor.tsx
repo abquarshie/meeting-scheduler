@@ -69,13 +69,13 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
   const touched = useRef(false); // picks changed since the last load: carry them over when the parts list changes
   const edited = useRef(false); // a part added or removed, or a time changed: keep this parts list across reloads
   const [adding, setAdding] = useState<null | { title: string; minutes: string }>(null);
-  // the meeting's own weekday a year ahead, plus the open date if it is off that day. Midweek starts at this month
-  // (earlier weeks aren't scheduled any more, and their parts still count toward fairness); the weekend keeps six
-  // months back. An older week is still a step away with the arrows or "Another day…".
+  // the meeting's own weekday from this month to a year ahead, plus the open date if it is off that day. Earlier
+  // weeks aren't scheduled any more (their parts still count toward fairness); one is still a step away with the
+  // arrows or "Another day…".
   const [otherDay, setOtherDay] = useState(false);
   const meetingDates = useMemo(() => {
     const first = type in days ? addDays(weekStart(date), days[type]) : date;
-    const from = type === MIDWEEK ? `${today().slice(0, 7)}-01` : "";
+    const from = `${today().slice(0, 7)}-01`;
     const out: string[] = [];
     for (let w = -26; w <= 52; w++) {
       const d = addDays(first, w * 7);
