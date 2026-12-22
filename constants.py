@@ -140,8 +140,8 @@ ROLE_LABELS_GA = {
     "Reader": "Kanelɔ",
     "Watchtower Reader": "Kanelɔ",
     "Aux Classroom Counselor": "Ŋaawolɔ",
-    "Circuit Overseer Talk": "Circuit Overseer",       # English until the Ga words are given
-    "Circuit Overseer Final Talk": "Circuit Overseer",
+    "Circuit Overseer Talk": "Kpokpaa Nɔkwɛlɔ",
+    "Circuit Overseer Final Talk": "Kpokpaa Nɔkwɛlɔ",
 }
 GA_WORDS = {
     "public_talk": "Maŋshiɛmɔ",
@@ -229,7 +229,6 @@ TRANSLATIONS = {
         "event_convention": "Convention Week",
         "event_memorial": "Memorial Week",
         "memorial_talk": "Memorial Talk",
-        "co_visit": "Circuit Overseer's Visit",
         "co": "Circuit Overseer",
         "co_talk": "Circuit Overseer's Talk",
         "co_final": "Final Talk",
@@ -244,11 +243,9 @@ TRANSLATIONS = {
         "event_convention": "Kpokpaa wulu Nɔ Kpee Otsi",
         "event_memorial": "Kaimɔ Otsi",
         "memorial_talk": "Kaimɔ Wiemɔ",
-        # the circuit overseer's visit: English until the Ga words are given
-        "co_visit": "Circuit Overseer's Visit",
-        "co": "Circuit Overseer",
-        "co_talk": "Circuit Overseer's Talk",
-        "co_final": "Final Talk",
+        "co": "Kpokpaa Nɔkwɛlɔ",
+        "co_talk": "Kpokpaa Nɔkwɛlɔ Lɛ Klɛŋklɛŋ Wiemɔ",
+        "co_final": "Naagbee Wiemɔ",
     },
 }
 TRANSLATIONS = {
