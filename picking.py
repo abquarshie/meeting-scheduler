@@ -6,6 +6,7 @@ import re
 from constants import (APPOINTED_ROLES, CO_ROLES, ELDER_ROLES, GROUP_TAGS, HARDER_STUDENT_ROLES, MIDWEEK, PRAYER, ROLES,
                        ROTATING_STUDENT_ROLES, SISTER_ROLES)
 from db import (
+    co_visit,
     get_outgoing_on,
     last_assist_dates,
     last_student_roles,
@@ -27,7 +28,7 @@ from db import (
     same_role_gap_days,
     save_schedule,
 )
-from parts import build_midweek_slots
+from parts import apply_co_week, build_midweek_slots
 from utils import (
     apply_aux,
     as_date,
@@ -404,7 +405,12 @@ def create_week(meeting_date, label, week, students, aux_on, group=""):
     end so a whole month can be laid down in one go and then reviewed, which is
     the part that actually needs a person.
     """
+    co = co_visit(meeting_date)
+    if co:                  # the circuit overseer's visit: no classroom, his talk in the study's place
+        aux_on, group = False, ""
     slots = apply_aux(build_midweek_slots(week["parts"]), aux_on)
+    if co:
+        slots = apply_co_week(slots, False, co)
     away = (get_unavailable(meeting_date) | get_suspended(students, meeting_date)
             | get_outgoing_on(meeting_date))
     picks = suggest_assignments(slots, students, away, meeting_date)
@@ -418,9 +424,12 @@ def create_week(meeting_date, label, week, students, aux_on, group=""):
         "middle_song": songs[1] if len(songs) > 1 else "",
         "closing_song": songs[2] if len(songs) > 2 else "",
     }
+    for i, slot in enumerate(slots):
+        if slot["role"] in CO_ROLES:
+            picks[i], picks[i + 10000] = (None, None), co["name"]
     names = dict(zip(students["id"], students["name"]))
     save_schedule(meeting_date, MIDWEEK, slots, picks, meta, names)
-    filled = sum(1 for sid, _ in picks.values() if sid)
+    filled = sum(1 for i, v in picks.items() if (v[0] if i < 10000 else v))
     return filled, len(slots)
 
 

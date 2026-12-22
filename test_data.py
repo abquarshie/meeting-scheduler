@@ -1362,3 +1362,15 @@ class _raises:
     def __exit__(self, kind, value, tb):
         assert kind is not None and issubclass(kind, self.exc), "expected an exception"
         return True
+
+
+def test_creating_a_circuit_overseer_week_puts_his_talk_in(core, people):
+    core.mark_co_visit("2027-02-03", {"name": "Bro. Mensah", "first": "Keep Walking"})
+    week = {"parts": core.default_midweek_parts(), "songs": [1, 2, 3]}
+    filled, total = core.create_week("2027-02-03", "Feb 1-7", week, core.get_students(), True, "1")
+    rows = core.get_schedules()
+    rows = rows[rows["meeting_date"] == "2027-02-03"]
+    assert set(rows["hall"]) == {core.MAIN_HALL}                       # no classroom
+    talk = rows[rows["role"] == core.CO_TALK].iloc[0]
+    assert (talk["part_name"], talk["person"]) == ("Keep Walking", "Bro. Mensah")
+    assert "Reader" not in set(rows["role"]) and filled >= 1
