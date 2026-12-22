@@ -19,6 +19,7 @@ from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
 from constants import (
+    CO_FINAL,
     APP_DIR,
     EN_WORDS,
     GA_WORDS,
@@ -267,6 +268,11 @@ def week_card_spec(schedules_df, week_of, language="English"):
             if r.role == "Aux Classroom Counselor":
                 room = _room("aux_1", language)
             numbered = r.part_no == r.part_no and r.part_no is not None   # not NaN
+            if r.role == CO_FINAL:        # his final talk: its title only, his name is on the public talk
+                sec["rows"].append({"part": lang["co_final"], "who": clean_value(r.part_name),
+                                    "room": "", "note": ""})
+                parts += 1
+                continue
             sec["rows"].append({
                 "part": _part_title(r) if numbered else _role_label(r, language),
                 "who": _who(r.person, r.assistant if r.needs_assistant == 1 else None),

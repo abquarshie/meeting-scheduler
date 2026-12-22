@@ -356,9 +356,10 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
       return (
         <div className="slot" key={i}>
           <div className="slot-title">{data.slotLabels[i]}{s.minutes ? ` (${s.minutes} min)` : ""}</div>
-          <div className="grid gap-2 sm:grid-cols-[2fr_3fr]">
-            <input className="input" placeholder="His name" value={p.visitor}
-              onChange={(e) => setPick(i, { visitor: e.target.value, isVisitor: true })} aria-label="Circuit overseer's name" />
+          <div className={s.role === CO_ROLES[1] ? "grid" : "grid gap-2 sm:grid-cols-[2fr_3fr]"}>
+            {/* his final talk shows its title only: his name is on the public talk */}
+            {s.role === CO_ROLES[1] ? null : <input className="input" placeholder="His name" value={p.visitor}
+              onChange={(e) => setPick(i, { visitor: e.target.value, isVisitor: true })} aria-label="Circuit overseer's name" />}
             <input className="input" placeholder="Title of his talk" value={s.title}
               onChange={(e) => setTitle(i, e.target.value)} aria-label="Title of his talk" />
           </div>

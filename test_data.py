@@ -1337,6 +1337,13 @@ def test_circuit_overseer_visit_changes_the_week(core, people):
                        {"talk_title": "Who Is Your God?"}, names)
     pdf = core.generate_schedule_pdf([("2027-02-07", core.WEEKEND)], core.get_schedules())
     assert pdf
+    text = core.week_overview_text(core.get_schedules(), "2027-02-01")
+    assert "• Final Talk — “Stay Awake”\n" in text + "\n"          # his title only, no name
+    from card_image import week_card_spec
+    card = week_card_spec(core.get_schedules(), "2027-02-01", "Ga")
+    final = [r for m in card["meetings"] for sec in m["sections"] for r in sec["rows"]
+             if r["part"] == "Naagbee Wiemɔ"]
+    assert final and final[0]["who"] == "Stay Awake"
 
     core.update_co_visit("2027-02-05", final="Keep On the Watch")
     assert core.co_visit("2027-02-01")["final"] == "Keep On the Watch"

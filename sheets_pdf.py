@@ -650,9 +650,10 @@ def _weekend_table(meetings, schedules_df, words, st_, width, language="English"
         final = rows[rows["role"] == CO_FINAL]
         reader = xml_escape(names(rows[rows["role"] == "Watchtower Reader"]))
         if not final.empty:
-            reader = (xml_escape(names(final))
+            # his title only: his name is already on the public talk
+            reader = (xml_escape(clean_value(final.iloc[0]["part_name"]))
                       + f'<br/><font size="7.5" color="{WEEKEND_GREY_HEX}">'
-                      f'({xml_escape(co_final_word)}: {xml_escape(clean_value(final.iloc[0]["part_name"]))})</font>')
+                      f'({xml_escape(co_final_word)})</font>')
 
         if last_month and meeting_date[:7] != last_month:
             month_starts.append(len(data))      # a new month begins here
@@ -953,6 +954,9 @@ def week_overview_text(schedules_df, week_of, language="English"):
             if hall != MAIN_HALL:
                 part += f" · {HALL_NAMES.get(hall, hall)}"
             who = clean_value(r.person) or UNFILLED
+            if r.role == CO_FINAL:       # his title only: his name is on the public talk
+                lines.append(f"• {part}")
+                continue
             if clean_value(r.assistant):
                 who += f" & {clean_value(r.assistant)}"
             lines.append(f"• {part}: {who}")
