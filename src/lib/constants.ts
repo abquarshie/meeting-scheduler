@@ -51,6 +51,9 @@ export const EVENT_TEXT: Record<string, { en: string; ga: string }> = {
   memorial: { en: "Memorial Week", ga: "Kaimɔ Otsi" },
 };
 export const MEMORIAL_TALK = { en: "Memorial Talk", ga: "Kaimɔ Wiemɔ" };
+// The circuit overseer's visit: kept in settings as "co_visit:<Monday>" (db.co_visit), not with the weeks that have no meetings
+export const CO_VISIT = "co_visit";
+export const CO_ROLES = ["Circuit Overseer Talk", "Circuit Overseer Final Talk"];
 
 export const SAME_ROLE_GAP_DAYS = 10;
 // The most parts a month, prayers left out, unless nobody else is free (Python: MONTH_LIMIT_*; Settings can change

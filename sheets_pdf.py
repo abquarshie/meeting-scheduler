@@ -29,6 +29,8 @@ import streamlit as st
 from constants import (
     APP_DIR,
     AUX_HALL,
+    CO_FINAL,
+    CO_TALK,
     EN_WORDS,
     GA_CHARS,
     GA_WORDS,
@@ -45,6 +47,7 @@ from constants import (
     WEEKEND,
 )
 from db import (
+    co_visit,
     meeting_rows,
     event_for,
     event_label,
@@ -607,6 +610,9 @@ def _weekend_table(meetings, schedules_df, words, st_, width, language="English"
     def is_closing(r):
         return clean_value(r.part_name).lower().startswith("closing")
 
+    lang_words = TRANSLATIONS.get(language, TRANSLATIONS["English"])
+    co_word, co_final_word = lang_words["co"], lang_words["co_final"]
+
     month_starts, last_month, event_rows = [], None, []
     for meeting_date, meeting_type in meetings:
         if meeting_type.startswith(EVENT):
@@ -634,10 +640,20 @@ def _weekend_table(meetings, schedules_df, words, st_, width, language="English"
         # one talk, however many speakers: a symposium shares the cell
         talk = rows[rows["role"] == "Public Talk"]
         speaker = xml_escape(names(talk))
+        co = co_visit(meeting_date)
         if any(clean_value(r.person) and clean_value(getattr(r, "visitor", ""))
                for r in talk.itertuples()):
+            note = co_word if co else words["guest_speaker"]
             speaker += (f'<br/><font size="7.5" color="{WEEKEND_GREY_HEX}">'
-                        f'({xml_escape(words["guest_speaker"])})</font>')
+                        f'({xml_escape(note)})</font>')
+        # the circuit overseer's visit: his final talk where the reader would be
+        final = rows[rows["role"] == CO_FINAL]
+        reader = xml_escape(names(rows[rows["role"] == "Watchtower Reader"]))
+        if not final.empty:
+            # his title only: his name is already on the public talk
+            reader = (xml_escape(clean_value(final.iloc[0]["part_name"]))
+                      + f'<br/><font size="7.5" color="{WEEKEND_GREY_HEX}">'
+                      f'({xml_escape(co_final_word)})</font>')
 
         if last_month and meeting_date[:7] != last_month:
             month_starts.append(len(data))      # a new month begins here
@@ -649,7 +665,7 @@ def _weekend_table(meetings, schedules_df, words, st_, width, language="English"
             p(names(rows[rows["role"] == "Weekend Chairman"]), st_["cell"]),
             p(names(rows[rows["role"] == "Prayer"], lambda r: not is_closing(r)),
               st_["cell"]),
-            p(names(rows[rows["role"] == "Watchtower Reader"]), st_["cell"]),
+            Paragraph(reader, st_["cell"]),
         ])
 
     # the printed list's columns, with the theme given the width it needs for
@@ -737,7 +753,7 @@ def build_s140_data(meetings, schedules_df, congregation, months=None, language=
                 week[key] = item["name"]
             elif role == "Reader":
                 reader = item["name"]
-            elif role == "Bible Study Conductor":
+            elif role in ("Bible Study Conductor", CO_TALK):   # his talk, in the study's place
                 week["cbs"] = item
             elif section == "Treasures":
                 week["treasures"].append(item)
@@ -784,6 +800,9 @@ def _part_title(r):
         return ("Public Talk" if clean_value(r.part_name) == SECOND_SPEAKER
                 else TALK_AND_PRAYER)
     title = clean_value(r.part_name) or clean_value(r.role)
+    if r.role in (CO_TALK, CO_FINAL):        # the circuit overseer's: say whose talk it is
+        words = TRANSLATIONS["English"]
+        title = f"{words['co_talk' if r.role == CO_TALK else 'co_final']} — \u201c{title}\u201d"
     minutes = int(r.minutes) if pd.notna(r.minutes) else None
     if minutes and "min" not in title.lower():
         title += f" ({minutes} min)"
@@ -935,6 +954,9 @@ def week_overview_text(schedules_df, week_of, language="English"):
             if hall != MAIN_HALL:
                 part += f" · {HALL_NAMES.get(hall, hall)}"
             who = clean_value(r.person) or UNFILLED
+            if r.role == CO_FINAL:       # his title only: his name is on the public talk
+                lines.append(f"• {part}")
+                continue
             if clean_value(r.assistant):
                 who += f" & {clean_value(r.assistant)}"
             lines.append(f"• {part}: {who}")

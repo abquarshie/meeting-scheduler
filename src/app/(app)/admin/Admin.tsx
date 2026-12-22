@@ -1,7 +1,7 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { removeEventWeek, removeTemplate, saveMeetingDays, saveMonthLimits, savePrinting, saveRotation } from "@/actions/settings";
+import { removeCoVisit, removeEventWeek, removeTemplate, saveMeetingDays, saveMonthLimits, savePrinting, saveRotation } from "@/actions/settings";
 import { Icon } from "@/components/icons";
 import { MarkEventWeek } from "@/components/MarkEventWeek";
 import { download, pyUpload } from "@/components/py";
@@ -106,10 +106,11 @@ export function Backup() {
 }
 
 /** The congregation's own details: the few settings most people ever change. */
-export function Settings({ congregation, useAux, gaConvert, midweek, weekend, gap, limits, events }: {
+export function Settings({ congregation, useAux, gaConvert, midweek, weekend, gap, limits, events, visits }: {
   congregation: string; useAux: boolean; gaConvert: boolean; midweek: string; weekend: string; gap: number;
   limits: [number, number];
   events: { id: number; text: string }[];
+  visits: { monday: string; text: string }[];
 }) {
   const [busy, act] = useAct();
   const [p, setP] = useState({ congregation, useAux, gaConvert });
@@ -156,15 +157,22 @@ export function Settings({ congregation, useAux, gaConvert, midweek, weekend, ga
         </div>
         <button className="btn w-fit" disabled={busy}>Save</button>
       </form>
-      <details className="card" open={events.length > 0}>
-        <summary>Assemblies, conventions &amp; the Memorial{events.length ? ` (${events.length})` : ""}</summary>
+      <details className="card" open={events.length + visits.length > 0}>
+        <summary>Assemblies, conventions, the Memorial &amp; the circuit overseer{events.length + visits.length ? ` (${events.length + visits.length})` : ""}</summary>
         <div className="grid gap-3">
           <div className="caption mt-0">A week with a circuit assembly or a convention has no regular meetings. Marked here, it shows its own label wherever that week appears.
-            The Memorial (Kaimɔ Otsi) is marked by its date: on a weekday there is no midweek meeting that week; on a weekend its talk (Kaimɔ Wiemɔ) replaces the public talk.</div>
+            The Memorial (Kaimɔ Otsi) is marked by its date: on a weekday there is no midweek meeting that week; on a weekend its talk (Kaimɔ Wiemɔ) replaces the public talk.
+            In the circuit overseer&apos;s week the meetings go on, with his talks in place of the Bible study and the Watchtower reader, and no auxiliary classroom.</div>
           {events.map((e) => (
             <div key={e.id} className="flex items-center gap-3 text-sm">
               <span className="flex-1">{e.text}</span>
               <button type="button" className="btn small" disabled={busy} onClick={() => act(() => removeEventWeek(e.id))}>Remove</button>
+            </div>
+          ))}
+          {visits.map((v) => (
+            <div key={v.monday} className="flex items-center gap-3 text-sm">
+              <span className="flex-1">{v.text}</span>
+              <button type="button" className="btn small" disabled={busy} onClick={() => act(() => removeCoVisit(v.monday))}>Remove</button>
             </div>
           ))}
           <MarkEventWeek />

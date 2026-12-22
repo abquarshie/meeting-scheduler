@@ -63,6 +63,15 @@ SISTER_ROLES = {"Initial Presentation", "Making Disciples", "Explaining Beliefs"
 # of that week's midweek meeting; on a weekend its talk replaces the public talk.
 EVENT_KINDS = ("assembly", "convention", "memorial")
 EVENT_NAMES = {"assembly": "Circuit Assembly", "convention": "Convention", "memorial": "Memorial"}
+# The circuit overseer's visit is a week whose meetings go on, changed: no
+# auxiliary classroom; his first talk takes the place of the Congregation Bible
+# Study (and its reader), and on the weekend he gives the public talk and, in
+# place of the Watchtower reader, his final talk. His name is typed, as a
+# visiting speaker's is; the slot's title is his talk's title.
+CO_TALK = "Circuit Overseer Talk"
+CO_FINAL = "Circuit Overseer Final Talk"
+CO_ROLES = (CO_TALK, CO_FINAL)
+CO_TALK_MINUTES = 30
 
 # Roles the app no longer schedules. Saved assignments and privileges naming
 # them are cleared at start-up (db.init_db), after a restore, and on undo.
@@ -131,6 +140,8 @@ ROLE_LABELS_GA = {
     "Reader": "Kanelɔ",
     "Watchtower Reader": "Kanelɔ",
     "Aux Classroom Counselor": "Ŋaawolɔ",
+    "Circuit Overseer Talk": "Kpokpaa Nɔkwɛlɔ",
+    "Circuit Overseer Final Talk": "Kpokpaa Nɔkwɛlɔ",
 }
 GA_WORDS = {
     "public_talk": "Maŋshiɛmɔ",
@@ -168,6 +179,8 @@ ROLE_LABELS = {
     "Reader": "Reader",
     "Watchtower Reader": "Reader",
     "Aux Classroom Counselor": "Auxiliary Classroom Counselor",
+    "Circuit Overseer Talk": "Circuit Overseer",
+    "Circuit Overseer Final Talk": "Circuit Overseer",
 }
 
 # Nobody takes the same part two meetings running: a chairman this week is
@@ -216,6 +229,9 @@ TRANSLATIONS = {
         "event_convention": "Convention Week",
         "event_memorial": "Memorial Week",
         "memorial_talk": "Memorial Talk",
+        "co": "Circuit Overseer",
+        "co_talk": "Circuit Overseer's Talk",
+        "co_final": "Final Talk",
     },
     "Ga": {
         "main_hall": "Asa 1",
@@ -227,6 +243,9 @@ TRANSLATIONS = {
         "event_convention": "Kpokpaa wulu Nɔ Kpee Otsi",
         "event_memorial": "Kaimɔ Otsi",
         "memorial_talk": "Kaimɔ Wiemɔ",
+        "co": "Kpokpaa Nɔkwɛlɔ",
+        "co_talk": "Kpokpaa Nɔkwɛlɔ Lɛ Klɛŋklɛŋ Wiemɔ",
+        "co_final": "Naagbee Wiemɔ",
     },
 }
 TRANSLATIONS = {

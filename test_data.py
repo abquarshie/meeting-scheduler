@@ -1285,3 +1285,99 @@ def test_old_data_is_cleared_once_a_day(core, people):
     with core.get_conn() as conn:
         left = conn.execute("SELECT meeting_date FROM unavailable").fetchall()
     assert [r[0] for r in left] == ["2027-01-06"]
+
+
+def test_circuit_overseer_visit_changes_the_week(core, people):
+    """His visit: the meetings go on. Midweek, his first talk takes the
+    study's place (no reader); weekend, his final talk takes the reader's."""
+    assert core.co_visit("2027-02-03") is None
+    with _raises(ValueError):
+        core.mark_co_visit("2027-02-03", {"name": ""})
+    core.mark_co_visit("2027-02-04", {"name": "Bro. Mensah", "first": "Keep Walking",
+                                      "public": "Who Is Your God?", "final": "Stay Awake"})
+    co = core.co_visit("2027-02-07")                      # any day of the week
+    assert co == {"name": "Bro. Mensah", "first": "Keep Walking",
+                  "public": "Who Is Your God?", "final": "Stay Awake"}
+    assert [m for m, _ in core.co_visits()] == ["2027-02-01"]
+    assert core.event_for("2027-02-03") is None           # not a week without meetings
+
+    mid = core.apply_co_week(core.apply_aux(core.build_midweek_slots(core.default_midweek_parts()), False),
+                             False, co)
+    roles = [s["role"] for s in mid]
+    assert "Bible Study Conductor" not in roles and "Reader" not in roles
+    talk = next(s for s in mid if s["role"] == core.CO_TALK)
+    assert (talk["title"], talk["minutes"], talk["part_no"], talk["allow_visitor"]) == (
+        "Keep Walking", 30, 8, True)
+    assert core.apply_co_week(mid, False, co) == mid      # a changed title stays
+
+    wk = core.apply_co_week(core.default_weekend_slots(), True, co)
+    assert [s["role"] for s in wk] == ["Weekend Chairman", "Prayer", "Public Talk", core.CO_FINAL]
+    assert wk[-1]["title"] == "Stay Awake"
+
+    # suggest leaves his talks alone
+    picks = core.suggest_assignments(mid, core.get_students(), set(), "2027-02-03")
+    i = mid.index(talk)
+    assert picks.get(i) in (None, (None, None))
+
+    # saved with his name, as a visiting speaker's: printouts and the S-140
+    names = dict(zip(core.get_students()["id"], core.get_students()["name"]))
+    saved = {0: (people["Kofi Mensah"], None), i: (None, None), i + 10000: "Bro. Mensah"}
+    core.save_schedule("2027-02-03", core.MIDWEEK, mid, saved, {}, names)
+    data, skipped = core.build_s140_data([("2027-02-03", core.MIDWEEK)], core.get_schedules(), "Cong")
+    assert not skipped
+    assert data["weeks"][0]["cbs"]["title"] == "Keep Walking"
+    assert data["weeks"][0]["cbs"]["name"] == "Bro. Mensah"
+    text = core.week_overview_text(core.get_schedules(), "2027-02-01")
+    assert "8. Circuit Overseer's Talk — “Keep Walking” (30 min): Bro. Mensah" in text
+
+    j = len(wk) - 1
+    core.save_schedule("2027-02-07", core.WEEKEND, wk,
+                       {2: (None, None), 10002: "Bro. Mensah", 20002: "Circuit Overseer",
+                        j: (None, None), j + 10000: "Bro. Mensah"},
+                       {"talk_title": "Who Is Your God?"}, names)
+    pdf = core.generate_schedule_pdf([("2027-02-07", core.WEEKEND)], core.get_schedules())
+    assert pdf
+    text = core.week_overview_text(core.get_schedules(), "2027-02-01")
+    assert "• Final Talk — “Stay Awake”\n" in text + "\n"          # his title only, no name
+    from card_image import week_card_spec
+    card = week_card_spec(core.get_schedules(), "2027-02-01", "Ga")
+    final = [r for m in card["meetings"] for sec in m["sections"] for r in sec["rows"]
+             if r["part"] == "Naagbee Wiemɔ"]
+    assert final and final[0]["who"] == "Stay Awake"
+
+    core.update_co_visit("2027-02-05", final="Keep On the Watch")
+    assert core.co_visit("2027-02-01")["final"] == "Keep On the Watch"
+    core.remove_co_visit("2027-02-03")
+    assert core.co_visit("2027-02-03") is None and core.co_visits() == []
+
+
+def test_old_circuit_overseer_visits_are_tidied(core):
+    core.mark_co_visit("2025-06-04", {"name": "Bro. A"})
+    core.mark_co_visit("2026-11-04", {"name": "Bro. B"})
+    gone = core.tidy_old_data("2026-12-17")
+    assert gone["circuit overseer visits"] == 1
+    assert [m for m, _ in core.co_visits()] == ["2026-11-02"]
+
+
+class _raises:
+    def __init__(self, exc):
+        self.exc = exc
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, kind, value, tb):
+        assert kind is not None and issubclass(kind, self.exc), "expected an exception"
+        return True
+
+
+def test_creating_a_circuit_overseer_week_puts_his_talk_in(core, people):
+    core.mark_co_visit("2027-02-03", {"name": "Bro. Mensah", "first": "Keep Walking"})
+    week = {"parts": core.default_midweek_parts(), "songs": [1, 2, 3]}
+    filled, total = core.create_week("2027-02-03", "Feb 1-7", week, core.get_students(), True, "1")
+    rows = core.get_schedules()
+    rows = rows[rows["meeting_date"] == "2027-02-03"]
+    assert set(rows["hall"]) == {core.MAIN_HALL}                       # no classroom
+    talk = rows[rows["role"] == core.CO_TALK].iloc[0]
+    assert (talk["part_name"], talk["person"]) == ("Keep Walking", "Bro. Mensah")
+    assert "Reader" not in set(rows["role"]) and filled >= 1

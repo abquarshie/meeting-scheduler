@@ -43,10 +43,11 @@ import pandas as pd  # noqa: E402
 
 from backup import backup_bytes, import_all  # noqa: E402
 from card_image import person_card_spec, render_card, week_card_spec  # noqa: E402
-from constants import MAIN_HALL, MIDWEEK, PRAYER, SISTER_ROLES, TRANSLATIONS, WEEKEND  # noqa: E402
+from constants import (CO_FINAL, CO_ROLES, CO_TALK, MAIN_HALL, MIDWEEK, PRAYER, SISTER_ROLES,  # noqa: E402
+                       TRANSLATIONS, WEEKEND)
 import db  # noqa: E402
 import psycopg  # noqa: E402
-from parts import (FIRST_SPEAKER, TALK_AND_PRAYER, apply_symposium,  # noqa: E402
+from parts import (FIRST_SPEAKER, TALK_AND_PRAYER, apply_co_week, apply_symposium,  # noqa: E402
                    build_midweek_slots, default_midweek_parts, default_weekend_slots,
                    is_symposium)
 from picking import (assignment_issues, create_week, eligible_ids,  # noqa: E402
@@ -305,15 +306,30 @@ def op_editor(q):
     if meeting_type == WEEKEND:
         symposium = bool(q["symposium"]) if q.get("symposium") is not None else is_symposium(saved_slots)
         slots = apply_symposium(slots, symposium)
+    # the circuit overseer's visit: no classroom and no symposium; his talks in place
+    # of the Bible study (midweek) and the Watchtower reader (weekend)
+    co = db.co_visit(meeting_date)
+    if co:
+        aux_on = symposium = False
+        slots = apply_co_week(apply_symposium(apply_aux(slots, False), False),
+                              meeting_type == WEEKEND, co)
+        if meeting_type == WEEKEND and not (meta.get("talk_title") or meta.get("talk_number")):
+            meta = {**meta, "talk_number": "", "talk_title": co["public"]}
 
     # what is saved for each slot, matched by part number/role and hall
     picks = []
+    co_label = TRANSLATIONS["English"]["co"]
     for slot in slots:
         key = slot_match_key(slot)
         sid, aid = saved_picks.get(key, (None, None))
         visitor = saved_visitors.get(key, "")
         picks.append({"sid": sid, "aid": aid, "visitor": visitor,
                       "cong": saved_congs.get(key, ""), "isVisitor": bool(visitor)})
+        if co and sid is None and not visitor and (
+                slot["role"] in CO_ROLES or slot["title"] == FIRST_SPEAKER):
+            # his talks are his: his name, typed in when the week was marked
+            picks[-1].update(visitor=co["name"], isVisitor=True,
+                             cong=co_label if slot["role"] == "Public Talk" else "")
 
     away, outgoing, suspended = _context(meeting_date, meeting_type, students)
     away_all = away | outgoing
@@ -373,13 +389,17 @@ def op_editor(q):
             text = f"{FIRST_SPEAKER} 1 · says the Closing Prayer" if symposium else TALK_AND_PRAYER
         if aux_on and slot["student_part"] and slot["hall"] == MAIN_HALL:
             text += " · Main hall"
+        if slot["role"] == CO_TALK:
+            text = f"{slot['part_no']}. {co_label}'s talk" if slot.get("part_no") else f"{co_label}'s talk"
+        elif slot["role"] == CO_FINAL:
+            text = f"{co_label}'s final talk"
         labels.append(text)
 
     issues = assignment_issues(slots, _picks_dict(slots, picks, symposium), students,
                                meeting_date, meeting_type, suspended,
                                _other_meeting(meeting_date, meeting_type))
     return {
-        **head, "event": None, "memorial": memorial, "saved": bool(saved_slots), "slots": slots, "slotLabels": labels,
+        **head, "event": None, "memorial": memorial, "co": co, "saved": bool(saved_slots), "slots": slots, "slotLabels": labels,
         "picks": picks, "meta": {k: meta.get(k) for k in (
             "heading", "book", "opening_song", "middle_song", "closing_song", "aux_group",
             "talk_number", "talk_title")},
@@ -447,6 +467,18 @@ def op_save(q):
     if not meta["aux"]:
         meta["aux_group"] = ""
     names = dict(zip(students["id"], students["name"]))
+    if db.co_visit(meeting_date):
+        meta["aux"], meta["aux_group"] = False, ""
+        # a talk's title or his name changed here is kept for the visit too
+        changes = {}
+        for i, slot in enumerate(slots):
+            if slot["role"] in CO_ROLES:
+                changes["first" if slot["role"] == CO_TALK else "final"] = slot["title"]
+                if picks.get(i + 10000):
+                    changes["name"] = picks[i + 10000]
+        if meeting_type == WEEKEND:
+            changes["public"] = meta["talk_title"]
+        db.update_co_visit(meeting_date, **changes)
     try:
         db.save_schedule(meeting_date, meeting_type, slots, picks, meta, names)
     except ValueError as exc:
@@ -497,6 +529,12 @@ def op_week_preview(q):
 
 
 def op_mark_event(q):
+    if q["kind"] == "co_visit":
+        try:
+            db.mark_co_visit(q["day"], q.get("co") or {})
+        except ValueError as exc:
+            raise Refused(str(exc))
+        return {"message": f"{week_label(q['day'])} marked as the circuit overseer's visit."}
     cleared = db.mark_event_week(q["day"], q["kind"])
     return {"message": f"{week_label(q['day'])} marked"
             + (f"; {len(cleared)} meeting(s) cleared." if cleared else ".")}

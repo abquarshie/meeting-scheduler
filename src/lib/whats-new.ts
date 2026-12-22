@@ -5,6 +5,15 @@ export type News = { id: number; date: string; title: string; items: string[] };
 
 export const NEWS: News[] = [
   {
+    id: 16, date: "2026-12-22", title: "The circuit overseer's visit",
+    items: [
+      "Under Settings → Assemblies, conventions, the Memorial & the circuit overseer, pick Circuit overseer, then type his name and the titles of his three talks.",
+      "That week's meetings go on, changed. Midweek: no auxiliary classroom, and his first talk replaces the Congregation Bible Study and its reader.",
+      "Weekend: he gives the public talk, and his final talk replaces the Watchtower reader. The Watchtower Study goes on with its conductor.",
+      "His name and talks print on the schedule sheets, the S-140 and the weekly card. You can change them in Edit a week.",
+    ],
+  },
+  {
     id: 15, date: "2026-12-17", title: "Parts a month, and a search box when assigning",
     items: [
       "Every part counts the same, and assisting counts as a part. Prayers don't count.",

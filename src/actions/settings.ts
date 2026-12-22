@@ -77,6 +77,15 @@ export async function removeEventWeek(id: number) {
   });
 }
 
+export async function removeCoVisit(monday: string) {
+  return attemptFull(async (user) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(monday)) throw new Refusal("Unknown week.");
+    await prisma.settings.deleteMany({ where: { key: `co_visit:${monday}` } });
+    await logChange(user, "Circuit overseer's visit removed", `week of ${monday}`);
+    return ok("Removed.");
+  });
+}
+
 export async function removeTemplate(name: string) {
   return attemptFull(async (user) => {
     if (!/^(s89|s140)_(English|Ga)$/.test(name)) throw new Refusal("Unknown form.");
