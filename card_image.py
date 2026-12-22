@@ -27,7 +27,7 @@ from constants import (
     ROLE_LABELS_GA,
     TRANSLATIONS,
 )
-from db import event_for, event_label, get_meeting_meta, week_event, get_setting, talk_text
+from db import co_visit, event_for, event_label, get_meeting_meta, week_event, get_setting, talk_text
 from parts import TALK_AND_PRAYER
 from sheets_pdf import SECTION_TITLES_BY_LANG, _part_title, clean_value
 from utils import fmt_date, month_label, week_start
@@ -250,6 +250,8 @@ def week_card_spec(schedules_df, week_of, language="English"):
                 if guest:
                     label = words["guest_speaker"] if language == "Ga" else CARD_TEXT["guest"]
                     note = " · ".join(b for b in (label, guest[0]) if b)
+                if guest and co_visit(meeting_date):      # the circuit overseer's talk
+                    note = lang["co"]
                 sec["rows"].append({"part": _role_label(r, language), "who": who,
                                     "room": "", "note": note})
                 parts += 1

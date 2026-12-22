@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """Default part lists for each meeting."""
-from constants import ASSISTANT_ROLES, STUDENT_ROLES
+from constants import ASSISTANT_ROLES, CO_FINAL, CO_TALK, CO_TALK_MINUTES, STUDENT_ROLES, TRANSLATIONS
 from utils import make_slot
 
 
@@ -83,3 +83,35 @@ def apply_symposium(slots, on):
             return out[:i + 1] + [second] + out[i + 1:]
     return out
 
+
+
+def apply_co_week(slots, weekend, co):
+    """The circuit overseer's week. Midweek: his first talk takes the place of
+    the Congregation Bible Study and its reader (the auxiliary classroom is
+    left to apply_aux). Weekend: his final talk takes the place of the
+    Watchtower reader; the study goes on with its conductor. A list that
+    already has his talk is left as it is, so a title changed for the week
+    stays. co is db.co_visit's record."""
+    words = TRANSLATIONS["English"]
+    if weekend:
+        if any(s["role"] == CO_FINAL for s in slots):
+            return slots
+        title = co.get("final") or words["co_final"]
+        return [make_slot(title, CO_FINAL, s["section"]) if s["role"] == "Watchtower Reader" else s
+                for s in slots]
+    if any(s["role"] == CO_TALK for s in slots):
+        return [s for s in slots if s["role"] not in ("Bible Study Conductor", "Reader")]
+    out, placed = [], False
+    for s in slots:
+        if s["role"] == "Bible Study Conductor" and not placed:
+            out.append(make_slot(co.get("first") or words["co_talk"], CO_TALK, s["section"],
+                                 s.get("part_no"), CO_TALK_MINUTES))
+            placed = True
+        elif s["role"] not in ("Bible Study Conductor", "Reader"):
+            out.append(s)
+    if not placed:          # no study in the list: his talk ends the Living section
+        at = max((i for i, s in enumerate(out) if s["section"] == "Living"), default=len(out) - 1) + 1
+        numbers = [s["part_no"] for s in out if s.get("part_no")]
+        out.insert(at, make_slot(co.get("first") or words["co_talk"], CO_TALK, "Living",
+                                 (max(numbers) + 1) if numbers else None, CO_TALK_MINUTES))
+    return out

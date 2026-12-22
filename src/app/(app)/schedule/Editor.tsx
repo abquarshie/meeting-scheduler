@@ -7,7 +7,7 @@ import { py } from "@/components/py";
 import { Confirm } from "@/components/Sheet";
 import { Bar, Note } from "@/components/ui";
 import { useAct } from "@/components/useAct";
-import { CATEGORIES, EVENT_TEXT, MEETING_TYPES, MEMORIAL_TALK, MIDWEEK, SECTION_COLORS, SECTION_TITLES } from "@/lib/constants";
+import { CATEGORIES, CO_ROLES, EVENT_TEXT, MEETING_TYPES, MEMORIAL_TALK, MIDWEEK, SECTION_COLORS, SECTION_TITLES } from "@/lib/constants";
 import { addDays, fmtDate, today, weekStart } from "@/lib/dates";
 import { talkLabel } from "@/lib/text";
 
@@ -25,6 +25,7 @@ type Meta = Record<"heading" | "book" | "opening_song" | "middle_song" | "closin
 type PersonInfo = { name: string; gender: string; family: string | null; active: boolean };
 type EditorData = {
   weekLabel: string; relative: string; event: string | null; eventGa?: string; memorial?: boolean;
+  co?: { name: string; first: string; public: string; final: string } | null;
   saved: boolean; slots: Slot[]; slotLabels: string[]; picks: Pick[]; meta: Meta; aux: boolean; symposium: boolean;
   workbook: null | {
     weeks: { label: string; dates: string }[]; matched: string | null; differs: boolean; use: boolean;
@@ -133,6 +134,13 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
     setData((d) => (d ? { ...d, slots: d.slots.map((s, j) => (j === i ? { ...s, minutes: n } : s)) } : d));
   };
 
+  // the circuit overseer's talk: its title is the slot's own
+  const setTitle = (i: number, title: string) => {
+    edited.current = true;
+    touched.current = true;
+    setData((d) => (d ? { ...d, slots: d.slots.map((s, j) => (j === i ? { ...s, title } : s)) } : d));
+  };
+
   const addPart = () => {
     if (!data || !adding) return;
     const title = adding.title.trim();
@@ -216,6 +224,7 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
           <b className="text-ink">{data.weekLabel}</b>{data.relative ? <span>{data.relative}</span> : null}
           {!data.event ? <span className={`pill ${data.saved ? "ok" : "neutral"}`}>{data.saved ? "Saved" : "Not created yet"}</span> : null}
           {data.memorial ? <span className="pill warn">Memorial weekend: the talk is {MEMORIAL_TALK.en} ({MEMORIAL_TALK.ga})</span> : null}
+          {data.co ? <span className="pill warn">Circuit overseer&apos;s visit: {data.co.name}{type === MIDWEEK ? ", no auxiliary classroom" : ""}</span> : null}
         </div>
       ) : null}
     </div>
@@ -342,6 +351,21 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
     const reason = why[i] && why[i].sid !== null && why[i].sid === p.sid
       ? <div className="slot-why">Suggested: {why[i].text}</div> : null;
     const notes = <>{reason}{(issuesAt.get(i) ?? []).map((x, k) => <div key={k} className={`slot-issue ${x.level}`}>⚠ {x.text}</div>)}</>;
+    if (CO_ROLES.includes(s.role)) {
+      // his own talk: his name and the talk's title, typed (Settings fills them in when the visit is marked)
+      return (
+        <div className="slot" key={i}>
+          <div className="slot-title">{data.slotLabels[i]}{s.minutes ? ` (${s.minutes} min)` : ""}</div>
+          <div className="grid gap-2 sm:grid-cols-[2fr_3fr]">
+            <input className="input" placeholder="His name" value={p.visitor}
+              onChange={(e) => setPick(i, { visitor: e.target.value, isVisitor: true })} aria-label="Circuit overseer's name" />
+            <input className="input" placeholder="Title of his talk" value={s.title}
+              onChange={(e) => setTitle(i, e.target.value)} aria-label="Title of his talk" />
+          </div>
+          {notes}
+        </div>
+      );
+    }
     if (visitorOk(s)) {
       const visitorBox = (
         <label className="check">
@@ -487,7 +511,7 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
             ) : <div className="caption mt-0">Using the standard 8-part list. Upload the workbook PDF to get this week&apos;s real part numbers and titles.</div>}
             </div>
           </details>
-        ) : (
+        ) : data.co ? null : (
           <div className="card grid gap-2">
             <label className="check">
               <input type="checkbox" checked={symposium} onChange={(e) => change({ symposium: e.target.checked })} />
@@ -507,7 +531,7 @@ export function Editor({ date, type, types = MEETING_TYPES, days = {} }: {
 
         <details className="card">
           <summary>Meeting details{type === MIDWEEK ? ` · songs, heading${data.aux ? ", auxiliary classroom" : ""}` : ""}</summary>
-          {type === MIDWEEK ? (
+          {type === MIDWEEK && !data.co ? (
             <div className="mb-3 grid gap-3">
               <label className="check">
                 <input type="checkbox" checked={data.aux} onChange={(e) => change({ aux: e.target.checked })} />

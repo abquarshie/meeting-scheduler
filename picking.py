@@ -3,7 +3,7 @@
 from datetime import datetime, timedelta
 import re
 
-from constants import (APPOINTED_ROLES, ELDER_ROLES, GROUP_TAGS, HARDER_STUDENT_ROLES, MIDWEEK, PRAYER, ROLES,
+from constants import (APPOINTED_ROLES, CO_ROLES, ELDER_ROLES, GROUP_TAGS, HARDER_STUDENT_ROLES, MIDWEEK, PRAYER, ROLES,
                        ROTATING_STUDENT_ROLES, SISTER_ROLES)
 from db import (
     get_outgoing_on,
@@ -319,7 +319,8 @@ def suggest_assignments(slots, students, away, meeting_date, skip=None, reasons=
     # since a guest can fill them and a brother can't be borrowed back; prayers
     # after everything, so they can go to whoever is still free
     order = sorted(
-        (i for i in range(len(slots)) if i not in (skip or {})),
+        (i for i in range(len(slots))
+         if i not in (skip or {}) and slots[i]["role"] not in CO_ROLES),   # his own talks
         key=lambda i: (slots[i]["role"] == PRAYER,
                        bool(slots[i].get("allow_visitor")),
                        len(eligible_ids(slots[i]["role"], students, away))))

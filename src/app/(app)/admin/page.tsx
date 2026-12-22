@@ -6,7 +6,7 @@ import { Icon } from "@/components/icons";
 import { PageHead, Tabs } from "@/components/ui";
 import { getUser } from "@/lib/auth";
 import { EVENT_TEXT, LANGUAGES } from "@/lib/constants";
-import { gapDays, getEvents, monthLimits, getSettings, setting, templateNames } from "@/lib/data";
+import { coVisits, gapDays, getEvents, monthLimits, getSettings, setting, templateNames } from "@/lib/data";
 import { fmtDate, weekLabel } from "@/lib/dates";
 import { prisma } from "@/lib/db";
 import { Backup, ChangeLog, Settings, Templates } from "./Admin";
@@ -30,7 +30,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
         limits={monthLimits(settings)}
         events={events.map((e) => ({ id: e.id, text: e.kind === "memorial"
           ? `Memorial (Kaimɔ Otsi) — ${fmtDate(e.start)}`
-          : `${weekLabel(e.start)} — ${EVENT_TEXT[e.kind].en} · ${EVENT_TEXT[e.kind].ga}` }))} />
+          : `${weekLabel(e.start)} — ${EVENT_TEXT[e.kind].en} · ${EVENT_TEXT[e.kind].ga}` }))}
+        visits={coVisits(settings).map((v) => ({ monday: v.monday, text: `${weekLabel(v.monday)} — Circuit overseer's visit · ${v.name}` }))} />
     );
   } else if (tab === "log") {
     const log = await prisma.audit_log.findMany({ orderBy: { id: "desc" }, take: 500 });
