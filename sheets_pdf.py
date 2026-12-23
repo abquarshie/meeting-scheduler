@@ -27,6 +27,7 @@ from reportlab.platypus import (
 import streamlit as st
 
 from constants import (
+    APPOINTED_ROLES,
     APP_DIR,
     AUX_HALL,
     CO_FINAL,
@@ -742,7 +743,7 @@ def build_s140_data(meetings, schedules_df, congregation, months=None, language=
                     if r["assistant"]:
                         target["assistant2"] = r["assistant"]
                 continue
-            if role in STUDENT_ROLES:
+            if role in STUDENT_ROLES or role in APPOINTED_ROLES:   # held in both halls
                 main_items[(role, r["part_no"])] = item
             if role == "Aux Classroom Counselor":
                 week["aux_counselor"] = item["name"]

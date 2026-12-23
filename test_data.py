@@ -1381,3 +1381,20 @@ def test_creating_a_circuit_overseer_week_puts_his_talk_in(core, people):
     talk = rows[rows["role"] == core.CO_TALK].iloc[0]
     assert (talk["part_name"], talk["person"]) == ("Keep Walking", "Bro. Mensah")
     assert "Reader" not in set(rows["role"]) and filled >= 1
+
+
+def test_s140_keeps_the_classroom_name_for_what_would_you_say(core, people):
+    """Mɛni Obaakɛɛ? is held in both halls but isn't a student part: the
+    classroom's brother still goes in the S-140's Asa 2 column."""
+    core.add_student("Samuel Okine", "Brother", ["What Would You Say"])
+    names = dict(zip(core.get_students()["id"], core.get_students()["name"]))
+    ids = {v: k for k, v in names.items()}
+    parts = core.default_midweek_parts()
+    parts[5] = core.make_slot("Mɛni Obaakɛɛ?", "What Would You Say", "Ministry", 6, 5)
+    slots = core.apply_aux(core.build_midweek_slots(parts), True)
+    picks = {i: ((ids["Samuel Okine"] if s["hall"] != core.MAIN_HALL else people["Kofi Mensah"]), None)
+             for i, s in enumerate(slots) if s["role"] == "What Would You Say"}
+    core.save_schedule("2027-01-06", core.MIDWEEK, slots, picks, {"aux": True}, names)
+    data, _ = core.build_s140_data([("2027-01-06", core.MIDWEEK)], core.get_schedules(), "C")
+    item = next(m for m in data["weeks"][0]["ministry"] if m["title"] == "Mɛni Obaakɛɛ?")
+    assert (item["name"], item.get("name2")) == ("Kofi Mensah", "Samuel Okine")
